@@ -176,7 +176,7 @@ class App:
             tag = render_tag(text, FONT)
             if tag is not None:
                 ax, ay, h, roll, yaw, pitch = t.smooth
-                overlay_tag(frame, tag, ax, ay, h * tag.shape[1] / tag.shape[0], roll, yaw, pitch)
+                overlay_tag(frame, tag, ax, ay, h * tag.shape[1] / tag.shape[0], roll, yaw, pitch, lofi=True)
 
         self.cam.send(frame)
         small = cv2.resize(frame, (PREVIEW_WIDTH, round(frame.shape[0] * PREVIEW_WIDTH / frame.shape[1])))

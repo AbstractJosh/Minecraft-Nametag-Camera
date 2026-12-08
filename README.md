@@ -13,6 +13,6 @@ python nametag.py
 
 - **Unknown faces** sets the tag for anyone not registered; leave it blank for no tag.
 - Names and face data are saved to `people.json`. It holds face data, so it's gitignored: never commit it.
-- Tuning knobs (tag size, gap, smoothing, recognition threshold) are at the top of `core.py`; `CAMERA_INDEX` is in `nametag.py`.
+- Tuning knobs (tag size, gap, smoothing, camera-look softness, recognition threshold) are at the top of `core.py`; `CAMERA_INDEX` is in `nametag.py`.
 - Don't press "Start Virtual Camera" inside OBS while this runs; they share the same device.
 - Self-check: `python test_nametag.py`

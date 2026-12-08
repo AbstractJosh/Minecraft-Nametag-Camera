@@ -1,9 +1,11 @@
 import tempfile
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 from core import (
+    OneEuro,
     find_font,
     LOST_HOLD_FRAMES, TAG_HEIGHT_SCALE, Track, Tracker, best_match, load_people, overlay_tag,
     render_tag, save_people, tag_target,
@@ -105,6 +107,33 @@ assert onp[rows[1]].sum() > onp[rows[-2]].sum() + 8  # looking down: top tips to
 onu, _ = tag_rows_cols(pitch=-30)
 rows_u = np.where(onu.any(axis=1))[0]
 assert onu[rows_u[1]].sum() < onu[rows_u[-2]].sum() - 8  # looking up: top tips away, clearly narrower
+
+# --- camera look: the tag is softened and compressed like the webcam, nothing else changes ---
+def sharpness(img):
+    return cv2.Laplacian(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var()
+
+crisp = np.full((200, 400, 3), 90, np.uint8)
+lofi = crisp.copy()
+name_tag = render_tag("Alexander01998", FONT)
+overlay_tag(crisp, name_tag, 200, 120, 300, 0)
+overlay_tag(lofi, name_tag, 200, 120, 300, 0, lofi=True)
+assert sharpness(lofi) < 0.6 * sharpness(crisp)  # visibly softer
+assert abs(int(lofi[100:115, 60:340].mean()) - int(crisp[100:115, 60:340].mean())) < 15  # same tag, not erased
+assert (lofi[:60] == 90).all() and (lofi[160:] == 90).all()  # pixels away from the tag untouched
+
+# --- One Euro smoothing: steady when still, keeps up when moving ---
+rng = np.random.default_rng(0)
+f = OneEuro(np.array([100.0]))
+out = [f(np.array([100.0 + rng.normal(0, 3)]))[0] for _ in range(90)]
+assert np.std(out[30:]) < 0.75  # sitting still: 3px of landmark noise becomes < 0.75px of wobble
+f = OneEuro(np.array([100.0]))
+for i in range(30):
+    y = f(np.array([100.0 + 10 * i]))[0]  # moving 300 px/s
+assert 100 + 10 * 29 - y < 30  # follows fast moves without a big lag
+f = OneEuro(np.array([100.0]))
+for _ in range(30):
+    y = f(np.array([150.0]))[0]
+assert abs(y - 150) < 2  # settles on a new spot
 
 # --- tracking ---
 def face(x, y, w=100, nose_dx=0.0, nose_dy=0.0):  # YuNet-shaped row: box, eyes, nose, mouth corners

@@ -12,7 +12,12 @@ from PIL import Image, ImageDraw, ImageFont
 # --- settings: tune these live ---
 TAG_HEIGHT_SCALE = 0.5  # tag height / face height
 TAG_GAP = 0.5  # gap between top of face box and tag, in face heights
-SMOOTHING = 0.5  # weight of each new frame (lower = steadier but laggier)
+# One Euro smoothing of [x, y, height, roll, yaw, pitch]: heavy when still, light when moving.
+SMOOTH_MIN_CUTOFF = (0.3, 0.3, 0.3, 0.2, 0.2, 0.2)  # Hz; lower = less wobble when sitting still
+SMOOTH_BETA = 0.005  # higher = less lag when moving fast
+FRAME_RATE = 30  # ponytail: fixed rate for the filter; measure real frame times if the loop drifts far off 30fps
+TAG_RESOLUTION = 0.5  # draw the tag at this fraction of camera resolution so it's as soft as the webcam
+TAG_JPEG_QUALITY = 35  # compress the tag like the webcam stream (lower = blockier)
 LOST_HOLD_FRAMES = 15  # keep a face's tag this many frames after losing it
 SKULL_DEPTH = 0.35  # how far behind the face the top of the head pivots, in face heights
 PERSPECTIVE = 2.5  # camera distance for the 3D turn, in tag widths (lower = stronger effect)
@@ -30,11 +35,12 @@ TAG_FONT_SIZE = 64
 TAG_BG = (0, 0, 0, 102)  # black, 40% opacity
 
 
-def overlay_tag(frame, tag, cx, bottom_y, width, angle_deg, yaw_deg=0.0, pitch_deg=0.0):
+def overlay_tag(frame, tag, cx, bottom_y, width, angle_deg, yaw_deg=0.0, pitch_deg=0.0, lofi=False):
     """Alpha-blend BGRA `tag` into BGR `frame` in place as a flat card `width` px wide whose
     bottom-centre is pinned at (cx, bottom_y). It is turned in 3D like the head: `yaw_deg` > 0 turns
     it toward image-right, `pitch_deg` > 0 (looking down) tips its top toward the camera, and `angle_deg` rolls it
-    counter-clockwise on screen. Anything off-frame is clipped."""
+    counter-clockwise on screen. Anything off-frame is clipped. `lofi` softens and compresses the
+    tag (TAG_RESOLUTION, TAG_JPEG_QUALITY) so it matches the webcam's look."""
     th = tag.shape[0] * width / tag.shape[1]
     if width < 1 or th < 1:
         return
@@ -66,7 +72,16 @@ def overlay_tag(frame, tag, cx, bottom_y, width, angle_deg, yaw_deg=0.0, pitch_d
     card = cv2.warpPerspective(tag, m, (fx1 - fx0, fy1 - fy0), borderValue=(0, 0, 0, 0))
     alpha = card[..., 3:4].astype(np.float32) / 255
     roi = frame[fy0:fy1, fx0:fx1]
-    roi[:] = (card[..., :3] * alpha + roi * (1 - alpha)).astype(np.uint8)
+    blended = (card[..., :3] * alpha + roi * (1 - alpha)).astype(np.uint8)
+    if lofi:  # re-shoot just the tag's footprint through a soft, compressed "camera"
+        h, w = blended.shape[:2]
+        small = cv2.resize(blended, (max(1, round(w * TAG_RESOLUTION)), max(1, round(h * TAG_RESOLUTION))),
+                           interpolation=cv2.INTER_AREA)
+        _, jpg = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, TAG_JPEG_QUALITY])
+        soft = cv2.resize(cv2.imdecode(jpg, cv2.IMREAD_COLOR), (w, h), interpolation=cv2.INTER_LINEAR)
+        footprint = cv2.GaussianBlur((card[..., 3] > 0).astype(np.float32), (0, 0), 1.0)[..., None]
+        blended = (soft * footprint + blended * (1 - footprint)).astype(np.uint8)
+    roi[:] = blended
 
 
 def find_font(folder):
@@ -182,12 +197,33 @@ def tag_target(face):
     return np.array([x + fw / 2 + ox, y + fh / 2 - oy, TAG_HEIGHT_SCALE * fh, roll, yaw, pitch])
 
 
+class OneEuro:
+    """One Euro filter (Casiez et al. 2012): a low-pass whose cutoff rises with speed, so values
+    hold still when the head is still and keep up when it moves."""
+
+    def __init__(self, x, min_cutoff=SMOOTH_MIN_CUTOFF[0], beta=SMOOTH_BETA, d_cutoff=0.5):
+        self.x = np.asarray(x, np.float64).copy()
+        self.dx = np.zeros_like(self.x)
+        self.min_cutoff, self.beta, self.d_cutoff = min_cutoff, beta, d_cutoff
+
+    @staticmethod
+    def _alpha(cutoff):
+        return 1 / (1 + FRAME_RATE / (2 * math.pi * cutoff))
+
+    def __call__(self, x):
+        x = np.asarray(x, np.float64)
+        self.dx += self._alpha(self.d_cutoff) * ((x - self.x) * FRAME_RATE - self.dx)
+        self.x += self._alpha(self.min_cutoff + self.beta * np.abs(self.dx)) * (x - self.x)
+        return self.x.copy()
+
+
 class Track:
     """One face followed across frames, with a smoothed tag position and a sticky name."""
 
     def __init__(self, face):
         self.face = face
         self.smooth = tag_target(face)
+        self.filter = OneEuro(self.smooth, np.array(SMOOTH_MIN_CUTOFF))
         self.lost = 0
         self.age = 0
         self.name = None
@@ -233,7 +269,7 @@ class Tracker:
             used_d.add(di)
             t = self.tracks[ti]
             t.face, t.lost, t.age = faces[di], 0, t.age + 1
-            t.smooth = t.smooth + SMOOTHING * (tag_target(t.face) - t.smooth)
+            t.smooth = t.filter(tag_target(t.face))
         for ti, t in enumerate(self.tracks):
             if ti not in used_t:
                 t.lost += 1
