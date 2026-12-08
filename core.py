@@ -18,21 +18,22 @@ SKULL_DEPTH = 0.35  # how far behind the face the top of the head pivots, in fac
 PERSPECTIVE = 2.5  # camera distance for the 3D turn, in tag widths (lower = stronger effect)
 NOSE_DEPTH = 0.6  # nose tip in front of the eyes, in eye distances (drives the yaw estimate)
 NOSE_LEVEL = 0.5  # nose height between eyes (0) and mouth (1) when looking straight ahead
-PITCH_GAIN = 100  # degrees of pitch per unit the nose moves away from NOSE_LEVEL
-MAX_YAW, MAX_PITCH = 75, 40  # clamp so the tag never goes edge-on
+PITCH_GAIN = 150  # degrees of pitch per unit the nose moves away from NOSE_LEVEL
+PITCH_TIP = 0.8  # how strongly the tag visibly tips when looking up/down
+MAX_YAW, MAX_PITCH = 75, 45  # clamp so the tag never goes edge-on
 MATCH_THRESHOLD = 0.363  # SFace cosine score needed to count as a known person
 RECOGNIZE_EVERY = 5  # re-check who each face is every N frames
 NAME_SWITCH_VOTES = 3  # a face's name changes only after N agreeing checks in a row
 
 MAX_NAME = 25
 TAG_FONT_SIZE = 64
-TAG_BG = (0, 0, 0, 204)  # black, 80% opacity
+TAG_BG = (0, 0, 0, 102)  # black, 40% opacity
 
 
 def overlay_tag(frame, tag, cx, bottom_y, width, angle_deg, yaw_deg=0.0, pitch_deg=0.0):
     """Alpha-blend BGRA `tag` into BGR `frame` in place as a flat card `width` px wide whose
     bottom-centre is pinned at (cx, bottom_y). It is turned in 3D like the head: `yaw_deg` > 0 turns
-    it toward image-right, `pitch_deg` > 0 tips its top away (looking down), and `angle_deg` rolls it
+    it toward image-right, `pitch_deg` > 0 (looking down) tips its top toward the camera, and `angle_deg` rolls it
     counter-clockwise on screen. Anything off-frame is clipped."""
     th = tag.shape[0] * width / tag.shape[1]
     if width < 1 or th < 1:
@@ -46,7 +47,9 @@ def overlay_tag(frame, tag, cx, bottom_y, width, angle_deg, yaw_deg=0.0, pitch_d
     dst = []
     for x, y in ((-width / 2, th), (width / 2, th), (width / 2, 0), (-width / 2, 0)):  # TL TR BR BL, y up
         x, z = x * math.cos(yaw), x * math.sin(yaw)  # turn about the vertical axis
-        y, z = y * math.cos(pitch), z + y * math.sin(pitch)  # tip about the bottom edge
+        # tip about the bottom edge; looking down brings the top toward the camera. Real depth is
+        # too small to see on a wide, short card, so the top's depth is PITCH_TIP tag-widths.
+        y, z = y * math.cos(pitch), z - (y / th) * math.sin(pitch) * PITCH_TIP * width
         x, y = x * math.cos(roll) - y * math.sin(roll), x * math.sin(roll) + y * math.cos(roll)
         s = focal / (focal + z)  # perspective: further away = smaller
         dst.append((cx + x * s, bottom_y - y * s))
@@ -66,12 +69,18 @@ def overlay_tag(frame, tag, cx, bottom_y, width, angle_deg, yaw_deg=0.0, pitch_d
     roi[:] = (card[..., :3] * alpha + roi * (1 - alpha)).astype(np.uint8)
 
 
+def find_font(folder):
+    """The first .ttf/.otf file in `folder` (any name), or None."""
+    fonts = sorted(p for p in folder.glob("*") if p.suffix.lower() in (".ttf", ".otf"))
+    return fonts[0] if fonts else None
+
+
 @functools.cache
 def _font(font_path):
     try:
         return ImageFont.truetype(str(font_path), TAG_FONT_SIZE)
-    except OSError:
-        print(f"Font {font_path} not found, using the default font. Put Minecraft.ttf in fonts/.")
+    except (OSError, TypeError, AttributeError):
+        print(f"Font {font_path} not usable, using the default font. Put a .ttf/.otf in fonts/.")
         return ImageFont.load_default(TAG_FONT_SIZE)
 
 

@@ -15,6 +15,7 @@ import cv2
 from PIL import Image, ImageTk
 
 from core import (
+    find_font,
     MATCH_THRESHOLD, MAX_NAME, RECOGNIZE_EVERY, LOST_HOLD_FRAMES, Tracker, best_match,
     load_people, overlay_tag, render_tag, save_people,
 )
@@ -26,7 +27,7 @@ CAMERA_TIMEOUT = 15  # seconds
 DETECT_SCORE = 0.6  # face-detector confidence; lower keeps turned heads tracked (default 0.9)
 
 HERE = Path(__file__).parent
-FONT = HERE / "fonts" / "Minecraft.ttf"
+FONT = find_font(HERE / "fonts")  # whatever .ttf/.otf is in fonts/
 PEOPLE = HERE / "people.json"
 ZOO = "https://github.com/opencv/opencv_zoo/raw/main/models/"
 DETECT_MODEL = HERE / "face_detection_yunet_2023mar.onnx"

@@ -7,7 +7,7 @@ pip install opencv-python pyvirtualcam pillow
 python nametag.py
 ```
 
-1. Put the Minecraft font at `fonts/Minecraft.ttf` (not included in this repo). Without it a default font is used.
+1. Put a Minecraft font (.ttf or .otf, any name) in `fonts/` (not included in this repo). Without it a default font is used.
 2. In the window: **+ Add person**, type a name (max 25 characters), then press **Add face** 2-3 times while that person is the biggest face in view, turning slightly between presses.
 3. Pick **OBS Virtual Camera** as your camera in Discord / OBS. Closing the window stops the camera.
 

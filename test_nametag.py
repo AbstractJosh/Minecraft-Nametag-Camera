@@ -4,11 +4,12 @@ from pathlib import Path
 import numpy as np
 
 from core import (
+    find_font,
     LOST_HOLD_FRAMES, TAG_HEIGHT_SCALE, Track, Tracker, best_match, load_people, overlay_tag,
     render_tag, save_people, tag_target,
 )
 
-FONT = Path(__file__).parent / "fonts" / "Minecraft.ttf"
+FONT = find_font(Path(__file__).parent / "fonts")
 
 # --- overlay_tag ---
 frame = np.zeros((100, 100, 3), np.uint8)
@@ -29,13 +30,23 @@ overlay_tag(f3, tag, cx=5, bottom_y=3, width=40, angle_deg=30)  # mostly off-fra
 overlay_tag(f3, tag, cx=-500, bottom_y=-500, width=40, angle_deg=0)  # fully off: no-op
 overlay_tag(f3, tag, cx=50, bottom_y=50, width=0.4, angle_deg=0)  # tiny width: no crash
 
+# --- font lookup: any .ttf/.otf in fonts/ ---
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    assert find_font(d) is None
+    (d / "readme.txt").write_text("x")
+    (d / "Whatever-Name.otf").write_bytes(b"")
+    assert find_font(d) == d / "Whatever-Name.otf"
+assert find_font(Path("no-such-dir")) is None
+
 # --- render_tag ---
 t = render_tag("Josh", FONT)
-assert t.shape[2] == 4 and t[2, 2, 3] == 204 and t[2, 2, :3].tolist() == [0, 0, 0]  # corner = bg
+assert t.shape[2] == 4 and t[2, 2, 3] == 102 and t[2, 2, :3].tolist() == [0, 0, 0]  # corner = bg
 assert (t[..., :3] == 255).any()  # some white text
 assert render_tag("", FONT) is None and render_tag("   ", FONT) is None
 assert render_tag("x" * 40, FONT).shape == render_tag("x" * 25, FONT).shape  # truncated to 25
 assert render_tag("Josh", Path("missing.ttf")) is not None  # falls back, no crash
+assert render_tag("Josh", None) is not None  # no font file at all
 
 # --- people file ---
 with tempfile.TemporaryDirectory() as tmp:
@@ -73,8 +84,10 @@ left_h, right_h = on50[:, cols50[2]].sum(), on50[:, cols50[-3]].sum()
 assert right_h < left_h  # yaw > 0: right edge turned away from the camera
 onp, _ = tag_rows_cols(pitch=30)
 rows = np.where(onp.any(axis=1))[0]
-assert on0.any(axis=1).sum() > len(rows)  # pitch squashes it vertically
-assert onp[rows[1]].sum() < onp[rows[-2]].sum()  # pitch > 0 (looking down): top edge further away
+assert onp[rows[1]].sum() > onp[rows[-2]].sum() + 8  # looking down: top tips toward the camera, clearly wider
+onu, _ = tag_rows_cols(pitch=-30)
+rows_u = np.where(onu.any(axis=1))[0]
+assert onu[rows_u[1]].sum() < onu[rows_u[-2]].sum() - 8  # looking up: top tips away, clearly narrower
 
 # --- tracking ---
 def face(x, y, w=100, nose_dx=0.0, nose_dy=0.0):  # YuNet-shaped row: box, eyes, nose, mouth corners
