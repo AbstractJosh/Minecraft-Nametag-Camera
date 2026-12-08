@@ -124,3 +124,72 @@ def best_match(feature, people, threshold):
         if score >= best_score:
             best, best_score = person["name"], score
     return best
+
+
+def tag_target(face):
+    """[anchor_x, anchor_y, tag_height, angle] for a YuNet face row (anchor = tag's bottom-centre)."""
+    x, y, fw, fh, rx, ry, lx, ly = (float(v) for v in face[:8])
+    # eye line angle in image coords; negate for cv2's counter-clockwise convention
+    # ponytail: no angle unwrapping, a face is never rolled near ±180°
+    angle = -math.degrees(math.atan2(ly - ry, lx - rx))
+    a = math.radians(angle)
+    lift = fh / 2 + TAG_GAP * fh  # face centre -> tag bottom, along the head's "up"
+    return np.array([x + fw / 2 - math.sin(a) * lift, y + fh / 2 - math.cos(a) * lift,
+                     TAG_HEIGHT_SCALE * fh, angle])
+
+
+class Track:
+    """One face followed across frames, with a smoothed tag position and a sticky name."""
+
+    def __init__(self, face):
+        self.face = face
+        self.smooth = tag_target(face)
+        self.lost = 0
+        self.age = 0
+        self.name = None
+        self.named = False
+        self.candidate = None
+        self.votes = 0
+
+    def vote(self, result):
+        """Feed one recognition result; the name only changes after NAME_SWITCH_VOTES in a row."""
+        if not self.named:
+            self.name, self.named = result, True
+        elif result == self.name:
+            self.candidate, self.votes = None, 0
+        elif result == self.candidate:
+            self.votes += 1
+        else:
+            self.candidate, self.votes = result, 1
+        if self.votes >= NAME_SWITCH_VOTES:
+            self.name, self.candidate, self.votes = result, None, 0
+
+
+class Tracker:
+    def __init__(self):
+        self.tracks = []
+
+    def update(self, faces):
+        """Match this frame's face rows to tracks by nearest centre (within one face-width)."""
+        def centre(f):
+            return np.array([f[0] + f[2] / 2, f[1] + f[3] / 2])
+
+        pairs = sorted(
+            (float(np.linalg.norm(centre(t.face) - centre(f))), ti, di)
+            for ti, t in enumerate(self.tracks)
+            for di, f in enumerate(faces)
+        )
+        used_t, used_d = set(), set()
+        for dist, ti, di in pairs:
+            if ti in used_t or di in used_d or dist > faces[di][2]:
+                continue
+            used_t.add(ti)
+            used_d.add(di)
+            t = self.tracks[ti]
+            t.face, t.lost, t.age = faces[di], 0, t.age + 1
+            t.smooth = t.smooth + SMOOTHING * (tag_target(t.face) - t.smooth)
+        for ti, t in enumerate(self.tracks):
+            if ti not in used_t:
+                t.lost += 1
+        self.tracks = [t for t in self.tracks if t.lost <= LOST_HOLD_FRAMES]
+        self.tracks += [Track(f) for di, f in enumerate(faces) if di not in used_d]

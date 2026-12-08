@@ -3,7 +3,10 @@ from pathlib import Path
 
 import numpy as np
 
-from core import best_match, load_people, overlay_tag, render_tag, save_people
+from core import (
+    LOST_HOLD_FRAMES, TAG_HEIGHT_SCALE, Tracker, best_match, load_people, overlay_tag,
+    render_tag, save_people, tag_target,
+)
 
 FONT = Path(__file__).parent / "fonts" / "Minecraft.ttf"
 
@@ -54,5 +57,30 @@ assert best_match(np.array([0.1, 0.9]), people, 0.363) == "B"
 assert best_match(np.array([-1, 0]), people, 0.363) is None
 assert best_match(np.array([1, 0]), [], 0.363) is None
 assert best_match(np.array([1, 0]), [{"name": "C", "faces": []}], 0.363) is None  # no samples yet
+
+# --- tracking ---
+def face(x, y, w=100):  # YuNet-shaped row, level eyes
+    return np.array([x, y, w, w, x + 30, y + 40, x + 70, y + 40, 0, 0, 0, 0, 0, 0, 0.99], np.float32)
+
+ax, ay, h, ang = tag_target(face(100, 100))
+assert (round(ax), round(h), round(ang)) == (150, round(TAG_HEIGHT_SCALE * 100), 0) and ay < 100
+
+tr = Tracker()
+tr.update([face(100, 100), face(500, 100)])
+left, right = tr.tracks
+tr.update([face(505, 102), face(103, 101)])  # order swapped, small moves
+assert tr.tracks[0] is left and left.face[0] == 103 and right.face[0] == 505
+tr.update([face(900, 100)])  # far away: new track; both old ones lost=1
+assert len(tr.tracks) == 3 and left.lost == 1
+for _ in range(LOST_HOLD_FRAMES):
+    tr.update([face(900, 100)])
+assert len(tr.tracks) == 1
+
+t = tr.tracks[0]
+t.vote("A"); assert t.name == "A" and t.named
+t.vote("B"); t.vote("B"); assert t.name == "A"
+t.vote("B"); assert t.name == "B"
+t.vote("A"); t.vote("B"); t.vote("A"); t.vote("A"); assert t.name == "B"  # broken streak
+t.vote(None); t.vote(None); t.vote(None); assert t.name is None  # unknown is a result too
 
 print("ok")
