@@ -8,6 +8,9 @@ import tkinter as tk
 import urllib.request
 from pathlib import Path
 
+# OpenCV's Media Foundation hardware transforms hang while opening some USB webcams; must be set before cv2 loads
+os.environ.setdefault("OPENCV_VIDEOIO_MSMF_ENABLE_HW_TRANSFORMS", "0")
+
 import cv2
 from PIL import Image, ImageTk
 
