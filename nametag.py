@@ -3,6 +3,7 @@ to the OBS Virtual Camera. The window shows the preview and lets you name people
 
 import os
 import sys
+import threading
 import tkinter as tk
 import urllib.request
 from pathlib import Path
@@ -18,6 +19,7 @@ from core import (
 CAMERA_INDEX = 0
 FRAME_SIZE = (1280, 720)  # requested; the camera may give something else
 PREVIEW_WIDTH = 640
+CAMERA_TIMEOUT = 15  # seconds
 
 HERE = Path(__file__).parent
 FONT = HERE / "fonts" / "Minecraft.ttf"
@@ -33,6 +35,29 @@ def fetch(path, url):
         part = path.with_name(path.name + ".part")
         urllib.request.urlretrieve(url, part)
         os.replace(part, path)  # never leave a half-downloaded model behind
+
+
+def open_camera():
+    """Open the webcam and read one frame. A stuck camera driver can block forever inside OpenCV,
+    so do it on a thread and give up after CAMERA_TIMEOUT seconds with a readable message."""
+    print(f"Opening camera {CAMERA_INDEX}...")
+    result = {}
+
+    def worker():
+        cap = cv2.VideoCapture(CAMERA_INDEX)  # OpenCV 5 can't open DirectShow cameras by index
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, FRAME_SIZE[0])
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, FRAME_SIZE[1])
+        ok, frame = cap.read()
+        result.update(cap=cap, ok=ok, frame=frame)
+
+    thread = threading.Thread(target=worker, daemon=True)
+    thread.start()
+    thread.join(CAMERA_TIMEOUT)
+    if thread.is_alive() or not result.get("ok"):
+        print(f"Camera {CAMERA_INDEX} didn't start within {CAMERA_TIMEOUT}s. Close other apps using it, "
+              "or unplug and replug the webcam. Wrong camera? Change CAMERA_INDEX in nametag.py.")
+        os._exit(1)  # a thread stuck in the camera driver would block a normal exit
+    return result["cap"], result["frame"]
 
 
 def area(face):
@@ -166,12 +191,7 @@ def main():
     fetch(DETECT_MODEL, ZOO + "face_detection_yunet/" + DETECT_MODEL.name)
     fetch(RECOG_MODEL, ZOO + "face_recognition_sface/" + RECOG_MODEL.name)
 
-    cap = cv2.VideoCapture(CAMERA_INDEX)  # OpenCV 5 can't open DirectShow cameras by index
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, FRAME_SIZE[0])
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, FRAME_SIZE[1])
-    ok, frame = cap.read()
-    if not ok:
-        sys.exit(f"Camera {CAMERA_INDEX} not available (in use by another app, or wrong CAMERA_INDEX)")
+    cap, frame = open_camera()
     h, w = frame.shape[:2]
     detector = cv2.FaceDetectorYN.create(str(DETECT_MODEL), "", (w, h))
     recognizer = cv2.FaceRecognizerSF.create(str(RECOG_MODEL), "")
