@@ -11,9 +11,15 @@ from PIL import Image, ImageDraw, ImageFont
 
 # --- settings: tune these live ---
 TAG_HEIGHT_SCALE = 0.3  # tag height / face height
-TAG_GAP = 0.15  # gap between top of face box and tag, in face heights
-SMOOTHING = 0.3  # weight of each new frame (lower = steadier but laggier)
-LOST_HOLD_FRAMES = 10  # keep a face's tag this many frames after losing it
+TAG_GAP = 0.5  # gap between top of face box and tag, in face heights
+SMOOTHING = 0.5  # weight of each new frame (lower = steadier but laggier)
+LOST_HOLD_FRAMES = 15  # keep a face's tag this many frames after losing it
+SKULL_DEPTH = 0.35  # how far behind the face the top of the head pivots, in face heights
+PERSPECTIVE = 2.5  # camera distance for the 3D turn, in tag widths (lower = stronger effect)
+NOSE_DEPTH = 0.6  # nose tip in front of the eyes, in eye distances (drives the yaw estimate)
+NOSE_LEVEL = 0.5  # nose height between eyes (0) and mouth (1) when looking straight ahead
+PITCH_GAIN = 100  # degrees of pitch per unit the nose moves away from NOSE_LEVEL
+MAX_YAW, MAX_PITCH = 75, 40  # clamp so the tag never goes edge-on
 MATCH_THRESHOLD = 0.363  # SFace cosine score needed to count as a known person
 RECOGNIZE_EVERY = 5  # re-check who each face is every N frames
 NAME_SWITCH_VOTES = 3  # a face's name changes only after N agreeing checks in a row
@@ -23,38 +29,41 @@ TAG_FONT_SIZE = 64
 TAG_BG = (0, 0, 0, 204)  # black, 80% opacity
 
 
-def overlay_tag(frame, tag, cx, bottom_y, width, angle_deg):
-    """Alpha-blend BGRA `tag` into BGR `frame` in place, `width` px wide, rotated
-    `angle_deg` (counter-clockwise on screen) with its bottom-centre at (cx, bottom_y)."""
-    tw = int(round(width))
-    th = int(round(tag.shape[0] * width / tag.shape[1]))
-    if tw < 1 or th < 1:
+def overlay_tag(frame, tag, cx, bottom_y, width, angle_deg, yaw_deg=0.0, pitch_deg=0.0):
+    """Alpha-blend BGRA `tag` into BGR `frame` in place as a flat card `width` px wide whose
+    bottom-centre is pinned at (cx, bottom_y). It is turned in 3D like the head: `yaw_deg` > 0 turns
+    it toward image-right, `pitch_deg` > 0 tips its top away (looking down), and `angle_deg` rolls it
+    counter-clockwise on screen. Anything off-frame is clipped."""
+    th = tag.shape[0] * width / tag.shape[1]
+    if width < 1 or th < 1:
         return
-    img = cv2.resize(tag, (tw, th), interpolation=cv2.INTER_AREA)
+    if tag.shape[1] > 2 * width:  # area-shrink first so the pixel font doesn't shimmer when warped
+        tag = cv2.resize(tag, (round(width), max(1, round(th))), interpolation=cv2.INTER_AREA)
+    h0, w0 = tag.shape[:2]
 
-    # rotate about the tag's centre onto a canvas big enough for the corners
-    m = cv2.getRotationMatrix2D((tw / 2, th / 2), angle_deg, 1.0)
-    cos, sin = abs(m[0, 0]), abs(m[0, 1])
-    nw, nh = int(math.ceil(tw * cos + th * sin)), int(math.ceil(tw * sin + th * cos))
-    m[0, 2] += nw / 2 - tw / 2
-    m[1, 2] += nh / 2 - th / 2
-    img = cv2.warpAffine(img, m, (nw, nh), borderValue=(0, 0, 0, 0))
-
-    # tag centre sits half a tag-height "up" (along the rotated axis) from the anchor
-    a = math.radians(angle_deg)
-    centre_x = cx - math.sin(a) * th / 2
-    centre_y = bottom_y - math.cos(a) * th / 2
-    x0, y0 = int(round(centre_x - nw / 2)), int(round(centre_y - nh / 2))
+    yaw, pitch, roll = (math.radians(v) for v in (yaw_deg, pitch_deg, angle_deg))
+    focal = PERSPECTIVE * width
+    dst = []
+    for x, y in ((-width / 2, th), (width / 2, th), (width / 2, 0), (-width / 2, 0)):  # TL TR BR BL, y up
+        x, z = x * math.cos(yaw), x * math.sin(yaw)  # turn about the vertical axis
+        y, z = y * math.cos(pitch), z + y * math.sin(pitch)  # tip about the bottom edge
+        x, y = x * math.cos(roll) - y * math.sin(roll), x * math.sin(roll) + y * math.cos(roll)
+        s = focal / (focal + z)  # perspective: further away = smaller
+        dst.append((cx + x * s, bottom_y - y * s))
+    dst = np.float32(dst)
 
     H, W = frame.shape[:2]
-    fx0, fy0 = max(x0, 0), max(y0, 0)
-    fx1, fy1 = min(x0 + nw, W), min(y0 + nh, H)
+    x0, y0 = np.floor(dst.min(axis=0)).astype(int)
+    x1, y1 = np.ceil(dst.max(axis=0)).astype(int)
+    fx0, fy0, fx1, fy1 = max(x0, 0), max(y0, 0), min(x1, W), min(y1, H)
     if fx0 >= fx1 or fy0 >= fy1:
         return
-    src = img[fy0 - y0 : fy1 - y0, fx0 - x0 : fx1 - x0]
-    alpha = src[..., 3:4].astype(np.float32) / 255
+    src = np.float32([[0, 0], [w0, 0], [w0, h0], [0, h0]])
+    m = cv2.getPerspectiveTransform(src, dst - np.float32([fx0, fy0]))
+    card = cv2.warpPerspective(tag, m, (fx1 - fx0, fy1 - fy0), borderValue=(0, 0, 0, 0))
+    alpha = card[..., 3:4].astype(np.float32) / 255
     roi = frame[fy0:fy1, fx0:fx1]
-    roi[:] = (src[..., :3] * alpha + roi * (1 - alpha)).astype(np.uint8)
+    roi[:] = (card[..., :3] * alpha + roi * (1 - alpha)).astype(np.uint8)
 
 
 @functools.cache
@@ -128,15 +137,31 @@ def best_match(feature, people, threshold):
 
 
 def tag_target(face):
-    """[anchor_x, anchor_y, tag_height, angle] for a YuNet face row (anchor = tag's bottom-centre)."""
-    x, y, fw, fh, rx, ry, lx, ly = (float(v) for v in face[:8])
-    # eye line angle in image coords; negate for cv2's counter-clockwise convention
+    """[anchor_x, anchor_y, tag_height, roll, yaw, pitch] for a YuNet face row. The anchor is the
+    tag's bottom-centre: a point on top of the head, moved the way the head turns it."""
+    x, y, fw, fh, rx, ry, lx, ly, nx, ny, mrx, mry, mlx, mly = (float(v) for v in face[:14])
+    r = math.atan2(ly - ry, lx - rx)  # eye-line roll in image coords (y down)
+
+    def level(px, py):  # point relative to the eye midpoint, with the roll undone
+        dx, dy = px - (rx + lx) / 2, py - (ry + ly) / 2
+        return dx * math.cos(r) + dy * math.sin(r), -dx * math.sin(r) + dy * math.cos(r)
+
+    eye_dist = max(math.hypot(lx - rx, ly - ry), 1.0)
+    nose_x, nose_y = level(nx, ny)
+    _, mouth_y = level((mrx + mlx) / 2, (mry + mly) / 2)
+    yaw = math.degrees(math.atan2(nose_x / eye_dist, NOSE_DEPTH))
+    yaw = max(-MAX_YAW, min(MAX_YAW, yaw))
+    pitch = (nose_y / max(mouth_y, 1.0) - NOSE_LEVEL) * PITCH_GAIN
+    pitch = max(-MAX_PITCH, min(MAX_PITCH, pitch))
+
+    # negate for cv2's counter-clockwise convention
     # ponytail: no angle unwrapping, a face is never rolled near ±180°
-    angle = -math.degrees(math.atan2(ly - ry, lx - rx))
-    a = math.radians(angle)
-    lift = fh / 2 + TAG_GAP * fh  # face centre -> tag bottom, along the head's "up"
-    return np.array([x + fw / 2 - math.sin(a) * lift, y + fh / 2 - math.cos(a) * lift,
-                     TAG_HEIGHT_SCALE * fh, angle])
+    roll = -math.degrees(r)
+    a = math.radians(roll)
+    lift = (fh / 2 + TAG_GAP * fh) * math.cos(math.radians(pitch))  # looking down brings the top forward
+    side = -math.sin(math.radians(yaw)) * SKULL_DEPTH * fh  # skull centre sits behind the face
+    ox, oy = side * math.cos(a) - lift * math.sin(a), side * math.sin(a) + lift * math.cos(a)  # y up
+    return np.array([x + fw / 2 + ox, y + fh / 2 - oy, TAG_HEIGHT_SCALE * fh, roll, yaw, pitch])
 
 
 class Track:
@@ -156,6 +181,8 @@ class Track:
         """Feed one recognition result; the name only changes after NAME_SWITCH_VOTES in a row."""
         if not self.named:
             self.name, self.named = result, True
+        elif result is None and self.name is not None:
+            return  # a turned head failing recognition never drops a known name
         elif result == self.name:
             self.candidate, self.votes = None, 0
         elif result == self.candidate:

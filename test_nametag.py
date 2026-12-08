@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 
 from core import (
-    LOST_HOLD_FRAMES, TAG_HEIGHT_SCALE, Tracker, best_match, load_people, overlay_tag,
+    LOST_HOLD_FRAMES, TAG_HEIGHT_SCALE, Track, Tracker, best_match, load_people, overlay_tag,
     render_tag, save_people, tag_target,
 )
 
@@ -58,12 +58,39 @@ assert best_match(np.array([-1, 0]), people, 0.363) is None
 assert best_match(np.array([1, 0]), [], 0.363) is None
 assert best_match(np.array([1, 0]), [{"name": "C", "faces": []}], 0.363) is None  # no samples yet
 
-# --- tracking ---
-def face(x, y, w=100):  # YuNet-shaped row, level eyes
-    return np.array([x, y, w, w, x + 30, y + 40, x + 70, y + 40, 0, 0, 0, 0, 0, 0, 0.99], np.float32)
+# --- 3D turn: yaw squeezes the tag and makes the far edge shorter ---
+def tag_rows_cols(yaw=0.0, pitch=0.0):
+    f = np.zeros((200, 200, 3), np.uint8)
+    overlay_tag(f, np.full((20, 40, 4), 255, np.uint8), 100, 120, 80, 0, yaw, pitch)
+    on = f[..., 0] > 128
+    cols = np.where(on.any(axis=0))[0]
+    return on, cols
 
-ax, ay, h, ang = tag_target(face(100, 100))
-assert (round(ax), round(h), round(ang)) == (150, round(TAG_HEIGHT_SCALE * 100), 0) and ay < 100
+on0, cols0 = tag_rows_cols()
+on50, cols50 = tag_rows_cols(yaw=50)
+assert 0 < len(cols50) < len(cols0) - 15  # visibly narrower, still there
+left_h, right_h = on50[:, cols50[2]].sum(), on50[:, cols50[-3]].sum()
+assert right_h < left_h  # yaw > 0: right edge turned away from the camera
+onp, _ = tag_rows_cols(pitch=30)
+rows = np.where(onp.any(axis=1))[0]
+assert on0.any(axis=1).sum() > len(rows)  # pitch squashes it vertically
+assert onp[rows[1]].sum() < onp[rows[-2]].sum()  # pitch > 0 (looking down): top edge further away
+
+# --- tracking ---
+def face(x, y, w=100, nose_dx=0.0, nose_dy=0.0):  # YuNet-shaped row: box, eyes, nose, mouth corners
+    return np.array([x, y, w, w, x + 30, y + 40, x + 70, y + 40, x + 50 + nose_dx, y + 60 + nose_dy,
+                     x + 35, y + 80, x + 65, y + 80, 0.99], np.float32)
+
+ax, ay, h, ang, yaw, pitch = tag_target(face(100, 100))
+assert (round(ax), round(h), round(ang)) == (150, round(TAG_HEIGHT_SCALE * 100), 0)
+assert ay < 100 - 0.4 * 100  # sits well above the face box (on top of the head)
+assert abs(yaw) < 1 and abs(pitch) < 1  # frontal face: no turn
+assert tag_target(face(100, 100, nose_dx=15))[4] > 15  # nose to image-right: turned right
+assert tag_target(face(100, 100, nose_dx=-15))[4] < -15
+assert tag_target(face(100, 100, nose_dy=8))[5] > 5  # nose dropped toward mouth: looking down
+assert abs(tag_target(face(100, 100, nose_dx=500))[4]) <= 75  # clamped: never edge-on
+assert tag_target(face(100, 100, nose_dx=15))[0] < 150 - 5  # top of skull sits behind the face, opposite the nose
+assert tag_target(face(100, 100, nose_dy=8))[1] > ay  # looking down: top of the head comes down toward the camera
 
 tr = Tracker()
 tr.update([face(100, 100), face(500, 100)])
@@ -81,6 +108,10 @@ t.vote("A"); assert t.name == "A" and t.named
 t.vote("B"); t.vote("B"); assert t.name == "A"
 t.vote("B"); assert t.name == "B"
 t.vote("A"); t.vote("B"); t.vote("A"); t.vote("A"); assert t.name == "B"  # broken streak
-t.vote(None); t.vote(None); t.vote(None); assert t.name is None  # unknown is a result too
+for _ in range(10):
+    t.vote(None)
+assert t.name == "B"  # a turned head failing recognition never drops a known name
+t2 = Track(face(0, 0)); t2.vote(None); assert t2.name is None and t2.named  # strangers stay unknown
+t2.vote("A"); t2.vote("A"); t2.vote("A"); assert t2.name == "A"  # ...until recognised
 
 print("ok")

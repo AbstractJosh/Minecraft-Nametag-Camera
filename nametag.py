@@ -23,6 +23,7 @@ CAMERA_INDEX = 0
 FRAME_SIZE = (1280, 720)  # requested; the camera may give something else
 PREVIEW_WIDTH = 640
 CAMERA_TIMEOUT = 15  # seconds
+DETECT_SCORE = 0.6  # face-detector confidence; lower keeps turned heads tracked (default 0.9)
 
 HERE = Path(__file__).parent
 FONT = HERE / "fonts" / "Minecraft.ttf"
@@ -173,8 +174,8 @@ class App:
             text = t.name["name"] if t.name is not None else self.data["unknown"]
             tag = render_tag(text, FONT)
             if tag is not None:
-                ax, ay, h, angle = t.smooth
-                overlay_tag(frame, tag, ax, ay, h * tag.shape[1] / tag.shape[0], angle)
+                ax, ay, h, roll, yaw, pitch = t.smooth
+                overlay_tag(frame, tag, ax, ay, h * tag.shape[1] / tag.shape[0], roll, yaw, pitch)
 
         self.cam.send(frame)
         small = cv2.resize(frame, (PREVIEW_WIDTH, round(frame.shape[0] * PREVIEW_WIDTH / frame.shape[1])))
@@ -197,6 +198,7 @@ def main():
     cap, frame = open_camera()
     h, w = frame.shape[:2]
     detector = cv2.FaceDetectorYN.create(str(DETECT_MODEL), "", (w, h))
+    detector.setScoreThreshold(DETECT_SCORE)
     recognizer = cv2.FaceRecognizerSF.create(str(RECOG_MODEL), "")
 
     try:
