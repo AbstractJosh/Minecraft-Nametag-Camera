@@ -1,8 +1,9 @@
+import tempfile
 from pathlib import Path
 
 import numpy as np
 
-from core import overlay_tag, render_tag
+from core import best_match, load_people, overlay_tag, render_tag, save_people
 
 FONT = Path(__file__).parent / "fonts" / "Minecraft.ttf"
 
@@ -32,5 +33,26 @@ assert (t[..., :3] == 255).any()  # some white text
 assert render_tag("", FONT) is None and render_tag("   ", FONT) is None
 assert render_tag("x" * 40, FONT).shape == render_tag("x" * 25, FONT).shape  # truncated to 25
 assert render_tag("Josh", Path("missing.ttf")) is not None  # falls back, no crash
+
+# --- people file ---
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    p = d / "people.json"
+    assert load_people(p) == {"unknown": "", "people": []}
+    save_people(p, {"unknown": "???", "people": [{"name": "A" * 30, "faces": [[1, 0]]}]})
+    data = load_people(p)
+    assert data["people"][0]["name"] == "A" * 25 and data["unknown"] == "???"
+    p.write_text("{not json")
+    assert load_people(p)["people"] == [] and (d / "people.json.bad").exists()
+    p.write_text('{"people": [{"faces": []}]}')  # right JSON, wrong shape
+    assert load_people(p) == {"unknown": "", "people": []}
+
+# --- matching ---
+people = [{"name": "A", "faces": [[1, 0]]}, {"name": "B", "faces": [[0, 1], [0.7, 0.7]]}]
+assert best_match(np.array([0.9, 0.1]), people, 0.363) == "A"
+assert best_match(np.array([0.1, 0.9]), people, 0.363) == "B"
+assert best_match(np.array([-1, 0]), people, 0.363) is None
+assert best_match(np.array([1, 0]), [], 0.363) is None
+assert best_match(np.array([1, 0]), [{"name": "C", "faces": []}], 0.363) is None  # no samples yet
 
 print("ok")

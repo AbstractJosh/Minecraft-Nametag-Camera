@@ -1,7 +1,9 @@
 """Pure logic for the nametag camera: tag drawing, people file, matching, tracking."""
 
 import functools
+import json
 import math
+import os
 
 import cv2
 import numpy as np
@@ -79,3 +81,46 @@ def render_tag(text, font_path):
     tag = cv2.cvtColor(np.asarray(img), cv2.COLOR_RGBA2BGRA)
     tag.flags.writeable = False  # cached and shared between frames
     return tag
+
+
+def load_people(path):
+    """Read people.json. A missing file gives empty defaults; a broken one is kept as .bad."""
+    empty = {"unknown": "", "people": []}
+    if not path.exists():
+        return empty
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        return {
+            "unknown": str(raw.get("unknown", ""))[:MAX_NAME],
+            "people": [
+                {"name": str(p["name"])[:MAX_NAME], "faces": [[float(x) for x in f] for f in p["faces"]]}
+                for p in raw.get("people", [])
+            ],
+        }
+    except (ValueError, TypeError, KeyError, AttributeError):
+        bad = path.with_name(path.name + ".bad")
+        os.replace(path, bad)
+        print(f"{path.name} was unreadable, moved it to {bad.name} and started fresh")
+        return empty
+
+
+def save_people(path, data):
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data), encoding="utf-8")
+    os.replace(tmp, path)  # atomic: a crash mid-write never leaves a half file
+
+
+def best_match(feature, people, threshold):
+    """Name of the person whose closest face sample has the highest cosine score >= threshold."""
+    f = np.asarray(feature, np.float32).ravel()
+    f = f / (np.linalg.norm(f) or 1)
+    best, best_score = None, threshold
+    for person in people:
+        if not person["faces"]:
+            continue
+        samples = np.asarray(person["faces"], np.float32)
+        samples = samples / np.linalg.norm(samples, axis=1, keepdims=True)
+        score = float((samples @ f).max())
+        if score >= best_score:
+            best, best_score = person["name"], score
+    return best
