@@ -120,6 +120,11 @@ overlay_tag(lofi, name_tag, 200, 120, 300, 0, lofi=True)
 assert sharpness(lofi) < 0.6 * sharpness(crisp)  # visibly softer
 assert abs(int(lofi[100:115, 60:340].mean()) - int(crisp[100:115, 60:340].mean())) < 15  # same tag, not erased
 assert (lofi[:60] == 90).all() and (lofi[160:] == 90).all()  # pixels away from the tag untouched
+mid = (np.where((crisp != 90).any(axis=2).any(axis=1))[0]).mean().astype(int)  # a row through the tag
+def edge_step(img):  # steepest jump across the tag's left outline
+    row = img[mid, 30:52, 1].astype(int)  # background strip before the first letter
+    return np.abs(np.diff(row)).max()
+assert edge_step(lofi) < 0.5 * edge_step(crisp)  # outline is feathered, not a hard line
 
 # --- One Euro smoothing: steady when still, keeps up when moving ---
 rng = np.random.default_rng(0)

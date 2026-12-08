@@ -18,6 +18,7 @@ SMOOTH_BETA = 0.005  # higher = less lag when moving fast
 FRAME_RATE = 30  # ponytail: fixed rate for the filter; measure real frame times if the loop drifts far off 30fps
 TAG_RESOLUTION = 0.5  # draw the tag at this fraction of camera resolution so it's as soft as the webcam
 TAG_JPEG_QUALITY = 35  # compress the tag like the webcam stream (lower = blockier)
+TAG_FEATHER = 1.2  # blur on the tag's outline, in camera pixels (higher = softer edges)
 LOST_HOLD_FRAMES = 15  # keep a face's tag this many frames after losing it
 SKULL_DEPTH = 0.35  # how far behind the face the top of the head pivots, in face heights
 PERSPECTIVE = 2.5  # camera distance for the 3D turn, in tag widths (lower = stronger effect)
@@ -62,15 +63,19 @@ def overlay_tag(frame, tag, cx, bottom_y, width, angle_deg, yaw_deg=0.0, pitch_d
     dst = np.float32(dst)
 
     H, W = frame.shape[:2]
-    x0, y0 = np.floor(dst.min(axis=0)).astype(int)
-    x1, y1 = np.ceil(dst.max(axis=0)).astype(int)
+    pad = math.ceil(3 * TAG_FEATHER) + 2 if lofi else 0  # room for the feathered edge to spread
+    x0, y0 = np.floor(dst.min(axis=0)).astype(int) - pad
+    x1, y1 = np.ceil(dst.max(axis=0)).astype(int) + pad
     fx0, fy0, fx1, fy1 = max(x0, 0), max(y0, 0), min(x1, W), min(y1, H)
     if fx0 >= fx1 or fy0 >= fy1:
         return
     src = np.float32([[0, 0], [w0, 0], [w0, h0], [0, h0]])
     m = cv2.getPerspectiveTransform(src, dst - np.float32([fx0, fy0]))
     card = cv2.warpPerspective(tag, m, (fx1 - fx0, fy1 - fy0), borderValue=(0, 0, 0, 0))
-    alpha = card[..., 3:4].astype(np.float32) / 255
+    alpha = card[..., 3].astype(np.float32) / 255
+    if lofi:  # feather the outline like a lens would; the card is black outside, so this just fades it
+        alpha = cv2.GaussianBlur(alpha, (0, 0), TAG_FEATHER)
+    alpha = alpha[..., None]
     roi = frame[fy0:fy1, fx0:fx1]
     blended = (card[..., :3] * alpha + roi * (1 - alpha)).astype(np.uint8)
     if lofi:  # re-shoot just the tag's footprint through a soft, compressed "camera"
@@ -79,7 +84,7 @@ def overlay_tag(frame, tag, cx, bottom_y, width, angle_deg, yaw_deg=0.0, pitch_d
                            interpolation=cv2.INTER_AREA)
         _, jpg = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, TAG_JPEG_QUALITY])
         soft = cv2.resize(cv2.imdecode(jpg, cv2.IMREAD_COLOR), (w, h), interpolation=cv2.INTER_LINEAR)
-        footprint = cv2.GaussianBlur((card[..., 3] > 0).astype(np.float32), (0, 0), 1.0)[..., None]
+        footprint = cv2.GaussianBlur((alpha[..., 0] > 0.01).astype(np.float32), (0, 0), 1.0)[..., None]
         blended = (soft * footprint + blended * (1 - footprint)).astype(np.uint8)
     roi[:] = blended
 
