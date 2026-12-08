@@ -21,11 +21,11 @@ TAG_JPEG_QUALITY = 35  # compress the tag like the webcam stream (lower = blocki
 LOST_HOLD_FRAMES = 15  # keep a face's tag this many frames after losing it
 SKULL_DEPTH = 0.35  # how far behind the face the top of the head pivots, in face heights
 PERSPECTIVE = 2.5  # camera distance for the 3D turn, in tag widths (lower = stronger effect)
-NOSE_DEPTH = 0.6  # nose tip in front of the eyes, in eye distances (drives the yaw estimate)
+YAW_EDGE = 0.8  # how far across the half face box the nose gets in full profile (lower = turns more)
 NOSE_LEVEL = 0.5  # nose height between eyes (0) and mouth (1) when looking straight ahead
 PITCH_GAIN = 150  # degrees of pitch per unit the nose moves away from NOSE_LEVEL
 PITCH_TIP = 0.8  # how strongly the tag visibly tips when looking up/down
-MAX_YAW, MAX_PITCH = 75, 45  # clamp so the tag never goes edge-on
+MAX_YAW, MAX_PITCH = 85, 45  # clamp so the tag never goes fully edge-on
 MATCH_THRESHOLD = 0.363  # SFace cosine score needed to count as a known person
 RECOGNIZE_EVERY = 5  # re-check who each face is every N frames
 NAME_SWITCH_VOTES = 3  # a face's name changes only after N agreeing checks in a row
@@ -179,10 +179,13 @@ def tag_target(face):
         dx, dy = px - (rx + lx) / 2, py - (ry + ly) / 2
         return dx * math.cos(r) + dy * math.sin(r), -dx * math.sin(r) + dy * math.cos(r)
 
-    eye_dist = max(math.hypot(lx - rx, ly - ry), 1.0)
     nose_x, nose_y = level(nx, ny)
     _, mouth_y = level((mrx + mlx) / 2, (mry + mly) / 2)
-    yaw = math.degrees(math.atan2(nose_x / eye_dist, NOSE_DEPTH))
+    # Yaw from where the nose sits across the face box: middle = facing the camera, edge = side
+    # profile. (Nose-vs-eyes stalls around 45° because the far eye's landmark collapses.)
+    box_x, _ = level(x + fw / 2, y + fh / 2)
+    across = (nose_x - box_x) / (fw / 2) / YAW_EDGE
+    yaw = math.degrees(math.asin(max(-1.0, min(1.0, across))))
     yaw = max(-MAX_YAW, min(MAX_YAW, yaw))
     pitch = (nose_y / max(mouth_y, 1.0) - NOSE_LEVEL) * PITCH_GAIN
     pitch = max(-MAX_PITCH, min(MAX_PITCH, pitch))
