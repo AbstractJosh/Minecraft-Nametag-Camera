@@ -5,3 +5,5 @@ people.json.bad
 fonts/
 nametag.png
 .superpowers/
+*.part
+*.tmp

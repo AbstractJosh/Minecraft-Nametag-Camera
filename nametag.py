@@ -1,39 +1,170 @@
-"""Draw a nametag above your head in the webcam feed and send it to the OBS Virtual Camera."""
+"""Nametag Camera: puts a Minecraft-style nametag over every face in the webcam feed and sends it
+to the OBS Virtual Camera. The window shows the preview and lets you name people and register faces."""
 
-import math
+import os
 import sys
+import tkinter as tk
 import urllib.request
 from pathlib import Path
 
 import cv2
-import numpy as np
+from PIL import Image, ImageTk
 
-from core import overlay_tag, render_tag
+from core import (
+    MATCH_THRESHOLD, MAX_NAME, RECOGNIZE_EVERY, LOST_HOLD_FRAMES, Tracker, best_match,
+    load_people, overlay_tag, render_tag, save_people,
+)
 
-# --- settings: tune these live ---
 CAMERA_INDEX = 0
 FRAME_SIZE = (1280, 720)  # requested; the camera may give something else
-TAG_WIDTH_SCALE = 1.2  # tag width / face width
-TAG_GAP = 0.15  # gap between top of face box and tag, in face heights
-SMOOTHING = 0.3  # weight of each new frame (lower = steadier but laggier)
-LOST_HOLD_FRAMES = 10  # keep the tag this many frames after losing the face
+PREVIEW_WIDTH = 640
 
 HERE = Path(__file__).parent
-MODEL = HERE / "face_detection_yunet_2023mar.onnx"
-MODEL_URL = (
-    "https://github.com/opencv/opencv_zoo/raw/main/models/"
-    "face_detection_yunet/face_detection_yunet_2023mar.onnx"
-)
 FONT = HERE / "fonts" / "Minecraft.ttf"
+PEOPLE = HERE / "people.json"
+ZOO = "https://github.com/opencv/opencv_zoo/raw/main/models/"
+DETECT_MODEL = HERE / "face_detection_yunet_2023mar.onnx"
+RECOG_MODEL = HERE / "face_recognition_sface_2021dec.onnx"
+
+
+def fetch(path, url):
+    if not path.exists():
+        print(f"Downloading {path.name} (once)...")
+        part = path.with_name(path.name + ".part")
+        urllib.request.urlretrieve(url, part)
+        os.replace(part, path)  # never leave a half-downloaded model behind
+
+
+def area(face):
+    return face[2] * face[3]
+
+
+class App:
+    def __init__(self, root, cap, cam, detector, recognizer):
+        self.root, self.cap, self.cam = root, cap, cam
+        self.detector, self.recognizer = detector, recognizer
+        self.data = load_people(PEOPLE)
+        self.tracker = Tracker()
+        self.raw, self.faces = None, []  # last clean frame and its detections, for "Add face"
+
+        root.title("Nametag Camera")
+        root.protocol("WM_DELETE_WINDOW", self.close)
+        self.preview = tk.Label(root)
+        self.preview.grid(row=0, column=0, padx=8, pady=8)
+        side = tk.Frame(root)
+        side.grid(row=0, column=1, sticky="n", padx=8, pady=8)
+
+        self.limit = (root.register(lambda s: len(s) <= MAX_NAME), "%P")
+        tk.Label(side, text="People", font=("Segoe UI", 11, "bold")).pack(anchor="w")
+        self.rows = tk.Frame(side)
+        self.rows.pack(anchor="w", fill="x")
+        tk.Button(side, text="+ Add person", command=self.add_person).pack(anchor="w", pady=(4, 12))
+
+        tk.Label(side, text="Unknown faces (blank = no tag):").pack(anchor="w")
+        unknown = tk.StringVar(value=self.data["unknown"])
+        unknown.trace_add("write", lambda *_: self.set_unknown(unknown.get()))
+        tk.Entry(side, textvariable=unknown, width=28, validate="key", validatecommand=self.limit).pack(anchor="w")
+
+        self.status = tk.Label(side, wraplength=320, justify="left", fg="#555",
+                               text="Add a person, type a name, then press Add face 2-3 times "
+                                    "from different angles.")
+        self.status.pack(anchor="w", pady=(12, 0))
+
+        self.build_rows()
+        self.root.after(1, self.step)
+
+    # --- people panel ---
+    def build_rows(self):
+        for child in self.rows.winfo_children():
+            child.destroy()
+        for i, person in enumerate(self.data["people"]):
+            name = tk.StringVar(value=person["name"])
+            name.trace_add("write", lambda *_, p=person, v=name: self.rename(p, v.get()))
+            tk.Entry(self.rows, textvariable=name, width=28, validate="key",
+                     validatecommand=self.limit).grid(row=i, column=0, pady=2)
+            count = tk.Label(self.rows, text=f"({len(person['faces'])})", width=4)
+            count.grid(row=i, column=1)
+            tk.Button(self.rows, text="Add face",
+                      command=lambda p=person, c=count: self.add_face(p, c)).grid(row=i, column=2, padx=2)
+            tk.Button(self.rows, text="x", width=2,
+                      command=lambda p=person: self.delete(p)).grid(row=i, column=3)
+
+    def save(self):
+        save_people(PEOPLE, self.data)
+
+    def rename(self, person, name):
+        person["name"] = name
+        self.save()
+
+    def set_unknown(self, text):
+        self.data["unknown"] = text
+        self.save()
+
+    def add_person(self):
+        self.data["people"].append({"name": "", "faces": []})
+        self.save()
+        self.build_rows()
+
+    def delete(self, person):
+        self.data["people"] = [p for p in self.data["people"] if p is not person]
+        for t in self.tracker.tracks:  # forget it on faces already recognised as them
+            if t.name is person:
+                t.name, t.named = None, False
+        self.save()
+        self.build_rows()
+
+    def add_face(self, person, count_label):
+        if not self.faces:
+            self.status.config(text="No face in view.")
+            return
+        face = max(self.faces, key=area)
+        feature = self.recognizer.feature(self.recognizer.alignCrop(self.raw, face))
+        person["faces"].append(feature.ravel().tolist())
+        self.save()
+        n = len(person["faces"])
+        count_label.config(text=f"({n})")
+        self.status.config(text=f"Added face for {person['name'] or '(unnamed)'} ({n} samples). "
+                                "Add 2-3 from different angles. Uses the biggest face in view.")
+
+    # --- camera loop ---
+    def step(self):
+        ok, frame = self.cap.read()
+        if not ok:
+            self.status.config(text="Camera stopped sending frames.")
+            self.root.after(500, self.step)
+            return
+        _, faces = self.detector.detect(frame)
+        self.faces = [] if faces is None else list(faces)
+        self.raw = frame.copy()
+        self.tracker.update(self.faces)
+
+        for t in self.tracker.tracks:
+            if t.lost == 0 and (not t.named or t.age % RECOGNIZE_EVERY == 0):
+                feature = self.recognizer.feature(self.recognizer.alignCrop(self.raw, t.face))
+                t.vote(best_match(feature, self.data["people"], MATCH_THRESHOLD))
+            text = t.name["name"] if t.name is not None else self.data["unknown"]
+            tag = render_tag(text, FONT)
+            if tag is not None:
+                ax, ay, h, angle = t.smooth
+                overlay_tag(frame, tag, ax, ay, h * tag.shape[1] / tag.shape[0], angle)
+
+        self.cam.send(frame)
+        small = cv2.resize(frame, (PREVIEW_WIDTH, round(frame.shape[0] * PREVIEW_WIDTH / frame.shape[1])))
+        self.photo = ImageTk.PhotoImage(Image.fromarray(cv2.cvtColor(small, cv2.COLOR_BGR2RGB)))
+        self.preview.config(image=self.photo)
+        self.root.after(1, self.step)
+
+    def close(self):
+        self.cap.release()
+        self.cam.close()
+        self.root.destroy()
 
 
 def main():
     import pyvirtualcam
 
-    if not MODEL.exists():
-        print("Downloading face model (once)...")
-        urllib.request.urlretrieve(MODEL_URL, MODEL)
-    tag = render_tag("Player", FONT)  # per-person names arrive in the control panel
+    fetch(DETECT_MODEL, ZOO + "face_detection_yunet/" + DETECT_MODEL.name)
+    fetch(RECOG_MODEL, ZOO + "face_recognition_sface/" + RECOG_MODEL.name)
 
     cap = cv2.VideoCapture(CAMERA_INDEX)  # OpenCV 5 can't open DirectShow cameras by index
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, FRAME_SIZE[0])
@@ -42,58 +173,18 @@ def main():
     if not ok:
         sys.exit(f"Camera {CAMERA_INDEX} not available (in use by another app, or wrong CAMERA_INDEX)")
     h, w = frame.shape[:2]
-    detector = cv2.FaceDetectorYN.create(str(MODEL), "", (w, h))
+    detector = cv2.FaceDetectorYN.create(str(DETECT_MODEL), "", (w, h))
+    recognizer = cv2.FaceRecognizerSF.create(str(RECOG_MODEL), "")
 
     try:
         cam = pyvirtualcam.Camera(w, h, fps=30, fmt=pyvirtualcam.PixelFormat.BGR)
     except RuntimeError as e:
         sys.exit(f"OBS Virtual Camera unavailable ({e}).\n"
                  "If OBS has its virtual camera started, stop it there; otherwise install OBS.")
+    print(f"Sending {w}x{h} to {cam.device}. Close the window to stop.")
 
-    smooth = None  # [anchor_x, anchor_y, width, angle]
-    lost = LOST_HOLD_FRAMES + 1
-    window = "nametag - press Q to quit"
-    print(f"Sending {w}x{h} to {cam.device}. Press Q in the preview window to quit.")
-
-    with cam:
-        while True:
-            ok, frame = cap.read()
-            if not ok:
-                break
-            _, faces = detector.detect(frame)
-            if faces is not None and len(faces):
-                x, y, fw, fh, rx, ry, lx, ly = max(faces, key=lambda f: f[2] * f[3])[:8]
-                # eye line angle in image coords; negate for cv2's counter-clockwise convention
-                # ponytail: no angle unwrapping, a face is never rolled near ±180°
-                angle = -math.degrees(math.atan2(ly - ry, lx - rx))
-                a = math.radians(angle)
-                lift = fh / 2 + TAG_GAP * fh  # face centre -> tag bottom, along head's "up"
-                target = np.array([
-                    x + fw / 2 - math.sin(a) * lift,
-                    y + fh / 2 - math.cos(a) * lift,
-                    TAG_WIDTH_SCALE * fw,
-                    angle,
-                ])
-                if lost > LOST_HOLD_FRAMES:  # reappeared: jump, don't slide from the old spot
-                    smooth = target
-                else:
-                    smooth = smooth + SMOOTHING * (target - smooth)
-                lost = 0
-            else:
-                lost += 1
-
-            if smooth is not None and lost <= LOST_HOLD_FRAMES:
-                overlay_tag(frame, tag, *smooth)
-
-            cam.send(frame)
-            cv2.imshow(window, frame)
-            if cv2.waitKey(1) & 0xFF in (ord("q"), ord("Q")):
-                break
-            if cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) < 1:
-                break
-
-    cap.release()
-    cv2.destroyAllWindows()
+    App(tk.Tk(), cap, cam, detector, recognizer)
+    tk.mainloop()
 
 
 if __name__ == "__main__":

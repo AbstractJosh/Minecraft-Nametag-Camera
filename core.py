@@ -111,7 +111,8 @@ def save_people(path, data):
 
 
 def best_match(feature, people, threshold):
-    """Name of the person whose closest face sample has the highest cosine score >= threshold."""
+    """The person dict whose closest face sample has the highest cosine score >= threshold, else None.
+    Returns the dict itself (not the name) so a rename shows on an already-recognised face."""
     f = np.asarray(feature, np.float32).ravel()
     f = f / (np.linalg.norm(f) or 1)
     best, best_score = None, threshold
@@ -122,7 +123,7 @@ def best_match(feature, people, threshold):
         samples = samples / np.linalg.norm(samples, axis=1, keepdims=True)
         score = float((samples @ f).max())
         if score >= best_score:
-            best, best_score = person["name"], score
+            best, best_score = person, score
     return best
 
 

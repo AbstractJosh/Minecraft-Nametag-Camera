@@ -52,8 +52,8 @@ with tempfile.TemporaryDirectory() as tmp:
 
 # --- matching ---
 people = [{"name": "A", "faces": [[1, 0]]}, {"name": "B", "faces": [[0, 1], [0.7, 0.7]]}]
-assert best_match(np.array([0.9, 0.1]), people, 0.363) == "A"
-assert best_match(np.array([0.1, 0.9]), people, 0.363) == "B"
+assert best_match(np.array([0.9, 0.1]), people, 0.363) is people[0]
+assert best_match(np.array([0.1, 0.9]), people, 0.363) is people[1]  # same dict, so renames show live
 assert best_match(np.array([-1, 0]), people, 0.363) is None
 assert best_match(np.array([1, 0]), [], 0.363) is None
 assert best_match(np.array([1, 0]), [{"name": "C", "faces": []}], 0.363) is None  # no samples yet
