@@ -1,4 +1,4 @@
-"""Draw nametag.png above your head in the webcam feed and send it to the OBS Virtual Camera."""
+"""Draw a nametag above your head in the webcam feed and send it to the OBS Virtual Camera."""
 
 import math
 import sys
@@ -7,6 +7,8 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+
+from core import overlay_tag, render_tag
 
 # --- settings: tune these live ---
 CAMERA_INDEX = 0
@@ -22,67 +24,7 @@ MODEL_URL = (
     "https://github.com/opencv/opencv_zoo/raw/main/models/"
     "face_detection_yunet/face_detection_yunet_2023mar.onnx"
 )
-TAG_FILE = HERE / "nametag.png"
-
-
-def overlay_tag(frame, tag, cx, bottom_y, width, angle_deg):
-    """Alpha-blend BGRA `tag` into BGR `frame` in place, `width` px wide, rotated
-    `angle_deg` (counter-clockwise on screen) with its bottom-centre at (cx, bottom_y)."""
-    tw = int(round(width))
-    th = int(round(tag.shape[0] * width / tag.shape[1]))
-    if tw < 1 or th < 1:
-        return
-    img = cv2.resize(tag, (tw, th), interpolation=cv2.INTER_AREA)
-
-    # rotate about the tag's centre onto a canvas big enough for the corners
-    m = cv2.getRotationMatrix2D((tw / 2, th / 2), angle_deg, 1.0)
-    cos, sin = abs(m[0, 0]), abs(m[0, 1])
-    nw, nh = int(math.ceil(tw * cos + th * sin)), int(math.ceil(tw * sin + th * cos))
-    m[0, 2] += nw / 2 - tw / 2
-    m[1, 2] += nh / 2 - th / 2
-    img = cv2.warpAffine(img, m, (nw, nh), borderValue=(0, 0, 0, 0))
-
-    # tag centre sits half a tag-height "up" (along the rotated axis) from the anchor
-    a = math.radians(angle_deg)
-    centre_x = cx - math.sin(a) * th / 2
-    centre_y = bottom_y - math.cos(a) * th / 2
-    x0, y0 = int(round(centre_x - nw / 2)), int(round(centre_y - nh / 2))
-
-    H, W = frame.shape[:2]
-    fx0, fy0 = max(x0, 0), max(y0, 0)
-    fx1, fy1 = min(x0 + nw, W), min(y0 + nh, H)
-    if fx0 >= fx1 or fy0 >= fy1:
-        return
-    src = img[fy0 - y0 : fy1 - y0, fx0 - x0 : fx1 - x0]
-    alpha = src[..., 3:4].astype(np.float32) / 255
-    roi = frame[fy0:fy1, fx0:fx1]
-    roi[:] = (src[..., :3] * alpha + roi * (1 - alpha)).astype(np.uint8)
-
-
-def placeholder_tag():
-    tag = np.zeros((80, 400, 4), np.uint8)
-    tag[..., 3] = 160  # translucent black box
-    text, font, scale, thick = "Player", cv2.FONT_HERSHEY_SIMPLEX, 1.6, 3
-    (w, h), _ = cv2.getTextSize(text, font, scale, thick)
-    cv2.putText(tag, text, ((400 - w) // 2, (80 + h) // 2), font, scale,
-                (255, 255, 255, 255), thick, cv2.LINE_AA)
-    return tag
-
-
-def load_tag():
-    if not TAG_FILE.exists():
-        cv2.imwrite(str(TAG_FILE), placeholder_tag())
-        print(f"No nametag.png found, wrote a placeholder to {TAG_FILE}")
-    tag = cv2.imread(str(TAG_FILE), cv2.IMREAD_UNCHANGED)
-    if tag is None:
-        sys.exit(f"Can't read {TAG_FILE}")
-    if tag.dtype != np.uint8:  # 16-bit PNGs
-        tag = (tag / 257).astype(np.uint8)
-    if tag.ndim == 2:
-        tag = cv2.cvtColor(tag, cv2.COLOR_GRAY2BGRA)
-    elif tag.shape[2] == 3:
-        tag = cv2.cvtColor(tag, cv2.COLOR_BGR2BGRA)
-    return tag
+FONT = HERE / "fonts" / "Minecraft.ttf"
 
 
 def main():
@@ -91,7 +33,7 @@ def main():
     if not MODEL.exists():
         print("Downloading face model (once)...")
         urllib.request.urlretrieve(MODEL_URL, MODEL)
-    tag = load_tag()
+    tag = render_tag("Player", FONT)  # per-person names arrive in the control panel
 
     cap = cv2.VideoCapture(CAMERA_INDEX)  # OpenCV 5 can't open DirectShow cameras by index
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, FRAME_SIZE[0])

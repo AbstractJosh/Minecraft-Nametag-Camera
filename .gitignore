@@ -1,2 +1,7 @@
 __pycache__/
 *.onnx
+people.json
+people.json.bad
+fonts/
+nametag.png
+.superpowers/
