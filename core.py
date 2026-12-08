@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 # --- settings: tune these live ---
-TAG_HEIGHT_SCALE = 0.3  # tag height / face height
+TAG_HEIGHT_SCALE = 0.5  # tag height / face height
 TAG_GAP = 0.5  # gap between top of face box and tag, in face heights
 SMOOTHING = 0.5  # weight of each new frame (lower = steadier but laggier)
 LOST_HOLD_FRAMES = 15  # keep a face's tag this many frames after losing it
@@ -91,11 +91,20 @@ def render_tag(text, font_path):
     if not text.strip():
         return None
     font = _font(font_path)
-    left, _, right, _ = font.getbbox(text)
-    ascent, descent = font.getmetrics()  # fixed height, so every tag is the same height
-    pad = round(0.25 * TAG_FONT_SIZE)
-    img = Image.new("RGBA", (right - left + 2 * pad, ascent + descent + 2 * pad), TAG_BG)
-    ImageDraw.Draw(img).text((pad - left, pad), text, font=font, fill=(255, 255, 255, 255))
+    # Hug the letters like the game does: one font-pixel of background around them. A font-pixel
+    # is a seventh of the cap height; top/bottom come from "H"/"g" so every tag is the same height.
+    _, cap_top, _, baseline = font.getbbox("H")
+    unit = (baseline - cap_top) / 7
+    top = cap_top - unit
+    bottom = max(font.getbbox("g")[3], baseline + unit)
+    # horizontal extent from the actual ink: some pixel fonts pad each glyph's box with spacing
+    _, _, w0, h0 = font.getbbox(text)
+    probe = Image.new("L", (int(w0) + 2, int(h0) + 2))
+    ImageDraw.Draw(probe).text((0, 0), text, font=font, fill=255)
+    left, _, right, _ = probe.getbbox() or (0, 0, w0, h0)
+    left, right = left - unit, right + unit
+    img = Image.new("RGBA", (round(right - left), round(bottom - top)), TAG_BG)
+    ImageDraw.Draw(img).text((-left, -top), text, font=font, fill=(255, 255, 255, 255))
     tag = cv2.cvtColor(np.asarray(img), cv2.COLOR_RGBA2BGRA)
     tag.flags.writeable = False  # cached and shared between frames
     return tag

@@ -48,6 +48,23 @@ assert render_tag("x" * 40, FONT).shape == render_tag("x" * 25, FONT).shape  # t
 assert render_tag("Josh", Path("missing.ttf")) is not None  # falls back, no crash
 assert render_tag("Josh", None) is not None  # no font file at all
 
+# flush outline like the game: ~1 font-pixel of background around the letters
+def ink(img):
+    return np.where((img[..., :3] > 200).all(axis=2))
+
+big = render_tag("Alexander01998", FONT)
+rows, cols = ink(big)
+unit = (rows.max() - rows.min() + 1) / 7  # caps are 7 font-pixels tall, no descenders in this name
+assert cols.min() <= 1.5 * unit and big.shape[1] - 1 - cols.max() <= 1.5 * unit  # flush left/right
+assert rows.min() <= 1.5 * unit and big.shape[0] - 1 - rows.max() <= 2.5 * unit  # flush top, room for descender
+assert render_tag("aaa", FONT).shape[0] == render_tag("Hg", FONT).shape[0]  # same height for every name
+g = render_tag("g", FONT)
+assert ink(g)[0].max() < g.shape[0] - 1 or (g[-1, :, 3] == 102).any()  # descender inside the box
+from PIL import ImageFont
+if FONT:
+    l, t_, r, b = ImageFont.truetype(str(FONT), 64).getbbox("g")
+    assert ink(g)[0].max() - ink(g)[0].min() + 1 >= (b - t_) - 2  # descender not cut off
+
 # --- people file ---
 with tempfile.TemporaryDirectory() as tmp:
     d = Path(tmp)
