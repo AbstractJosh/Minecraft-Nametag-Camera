@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "ui\",sans-serif",
+        "createdAt": "2026-12-08T11:32:10.666Z",
+        "reason": "agent: \"Segoe UI\", sans-serif is only the offline fallback after Barlow, parsed as its own font"
+      }
+    ]
+  }
+}

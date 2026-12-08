@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nametag Camera</title>
+<style>
+@font-face { font-family: "Barlow"; font-weight: 400; src: url("/fonts/barlow-400-latin.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 700; src: url("/fonts/barlow-700-latin.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 400; src: url("/fonts/barlow-condensed-400-latin.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("/fonts/barlow-condensed-700-latin.woff2") format("woff2"); }
+@font-face { font-family: "Nametag"; src: url("/tag-font"); }
+
+:root {
+  --ink: #0d0f14;
+  --plate: #1c2230;
+  --plate-hi: #252d3e;
+  --seam: #2c3446;
+  --seam-hi: #3a445a;
+  --text: #e8ecf2;
+  --muted: #8f99ab;
+  --live: #ff4655;
+  --cyan: #3fd0ff;
+  --cyan-hi: #7fe0ff;
+  --amber: #f5b942;
+  --sky: #4a5670;
+  --cond: "Barlow Condensed", "Barlow", "Segoe UI", sans-serif;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--ink); color: var(--text);
+  font: 400 15px/1.45 "Barlow", "Segoe UI", sans-serif;
+  display: grid; grid-template-rows: auto 1fr;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--cyan); color: var(--ink); }
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: var(--ink); }
+::-webkit-scrollbar-thumb { background: var(--seam-hi); border: 2px solid var(--ink); }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; flex: none; }
+
+/* header */
+.bar {
+  display: flex; align-items: center; gap: 14px;
+  padding: 0 24px; height: 56px;
+  background: var(--plate); border-bottom: 1px solid var(--seam);
+}
+.bar img { width: 24px; height: 24px; image-rendering: pixelated; }
+h1 { font: 700 20px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; }
+.bug {
+  font: 700 13px/1 var(--cond); letter-spacing: .14em; text-transform: uppercase;
+  padding: 5px 9px 4px; border: 1px solid currentColor;
+  transition: background-color .2s var(--ease), color .2s var(--ease);
+}
+.bug[data-phase="starting"] { color: var(--amber); }
+.bug[data-phase="live"] { background: var(--live); border-color: var(--live); color: var(--ink); }
+.bug[data-phase="stopped"], .bug[data-phase="error"] { color: var(--live); }
+.out { margin-left: auto; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.out b { color: var(--cyan); font-weight: 700; }
+
+/* layout */
+main {
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 34vw, 400px); gap: 24px;
+  padding: 24px; min-height: 0;
+}
+.stage { min-width: 0; }
+.roster { min-height: 0; overflow-y: auto; scroll-padding-bottom: 64px; padding-right: 4px; display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 720px) {
+  body { grid-template-rows: auto auto; }
+  main { grid-template-columns: 1fr; }
+  .roster { overflow: visible; }
+}
+
+/* player cam */
+.cam { container-type: inline-size; position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--seam); overflow: hidden; }
+.cam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cam img[hidden] { display: none; }
+.screen {
+  position: absolute; inset: 0; display: grid; place-content: center; gap: 8px; padding: 32px;
+  text-align: center; background: var(--ink);
+}
+.screen[hidden] { display: none; }
+.screen h2 { font: 700 22px/1.1 var(--cond); letter-spacing: .06em; text-transform: uppercase; }
+.screen p { color: var(--muted); max-width: 46ch; margin-inline: auto; }
+.screen[data-phase="starting"] {
+  background: linear-gradient(100deg, var(--ink) 30%, var(--plate) 50%, var(--ink) 70%) 0 0 / 300% 100%;
+  animation: sweep 1.6s linear infinite;
+}
+.screen[data-phase="error"] h2, .screen[data-phase="stopped"] h2 { color: var(--live); }
+.screen[data-phase="stopped"] { background: rgb(13 15 20 / .82); }
+@keyframes sweep { to { background-position: -150% 0; } }
+.third {
+  position: absolute; left: 0; bottom: 20px; display: flex; align-items: stretch;
+  font: 700 15px/1 var(--cond); letter-spacing: .08em; text-transform: uppercase;
+}
+.third span { padding: 9px 14px 8px; }
+.third span:first-child { background: var(--cyan); color: var(--ink); }
+.third span:last-child { background: rgb(13 15 20 / .85); color: var(--text); font-weight: 400; }
+@container (max-width: 420px) {
+  .third { bottom: 10px; font-size: 12px; }
+  .third span { padding: 6px 10px 5px; }
+  .third span:last-child { display: none; }
+}
+.hint { color: var(--muted); font-size: 14px; }
+.hint b { color: var(--text); font-weight: 700; }
+
+/* roster */
+.roster-head { display: flex; align-items: baseline; justify-content: space-between; }
+h2.label { font: 700 16px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.count { font: 400 14px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+.plates { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.plate {
+  background: var(--plate); border: 1px solid var(--seam); padding: 12px;
+  display: grid; gap: 10px;
+  transition: border-color .2s var(--ease), background-color .2s var(--ease);
+}
+.plate[data-live] { border-color: var(--cyan); background: var(--plate-hi); }
+.top { display: flex; align-items: center; gap: 10px; min-height: 26px; }
+.oncam {
+  margin-left: auto; font: 700 12px/1 var(--cond); letter-spacing: .12em; text-transform: uppercase;
+  color: var(--cyan); display: none;
+}
+.plate[data-live] .oncam { display: block; }
+
+/* the nametag, drawn like the real one: Minecraft font, white on 40% black */
+.tag-strip { background: var(--sky); padding: 4px 8px; display: flex; min-width: 0; max-width: 100%; }
+.tag {
+  font: 16px/1 "Nametag", monospace; color: #fff; background: rgb(0 0 0 / .4);
+  padding: 3px 3px 2px; white-space: pre; overflow: hidden; text-overflow: ellipsis;
+}
+.tag:empty::before { content: "No tag"; color: rgb(255 255 255 / .55); }
+
+.field { display: grid; gap: 4px; }
+.field label { font: 700 12px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+input[type="text"] {
+  width: 100%; background: var(--ink); color: var(--text); caret-color: var(--cyan);
+  border: 1px solid var(--seam-hi); border-radius: 0; padding: 8px 10px;
+  font: 700 16px/1.2 "Barlow", sans-serif;
+  transition: border-color .15s var(--ease);
+}
+input[type="text"]:hover { border-color: var(--muted); }
+input[type="text"]:focus { border-color: var(--cyan); outline: none; }
+input::placeholder { color: var(--muted); font-weight: 400; }
+
+.meter { min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.segs { display: flex; gap: 3px; }
+.segs i { width: 16px; height: 6px; background: var(--seam-hi); transition: background-color .25s var(--ease); }
+.segs i.on { background: var(--cyan); }
+.plate[data-empty] .meter { color: var(--amber); }
+
+.actions { display: flex; gap: 8px; align-items: center; }
+.actions button { flex: none; white-space: nowrap; }
+.faces { overflow: hidden; text-overflow: ellipsis; }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  font: 700 15px/1 var(--cond); letter-spacing: .08em; text-transform: uppercase;
+  padding: 9px 14px 8px; border: 1px solid var(--seam-hi); border-radius: 0;
+  background: transparent; color: var(--text); cursor: pointer;
+  transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease);
+}
+button:hover { background: var(--plate-hi); border-color: var(--muted); }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .45; cursor: default; transform: none; background: transparent; border-color: var(--seam-hi); }
+button.primary { background: var(--cyan); border-color: var(--cyan); color: var(--ink); }
+button.primary:hover { background: var(--cyan-hi); border-color: var(--cyan-hi); }
+button.primary:disabled { background: var(--cyan); }
+button.quiet { border-color: transparent; color: var(--muted); }
+button.quiet:hover { color: var(--text); background: var(--plate-hi); border-color: transparent; }
+button.danger { background: var(--live); border-color: var(--live); color: var(--ink); }
+button.danger:hover { background: var(--live); filter: brightness(1.15); }
+.actions .quiet { margin-left: auto; padding: 8px; }
+.add { width: 100%; padding: 11px 14px 10px; border-style: dashed; position: sticky; bottom: 0; background: var(--ink); }
+.add:hover { background: var(--plate-hi); }
+
+.confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.confirm p { flex: 1 1 100%; font-size: 14px; }
+.note { font-size: 14px; color: var(--muted); min-height: 0; }
+.note:empty { display: none; }
+.note[data-tone="bad"] { color: var(--amber); }
+.note[data-tone="good"] { color: var(--cyan); }
+
+.empty { border: 1px dashed var(--seam-hi); padding: 16px; color: var(--muted); }
+.empty b { color: var(--text); }
+.stage { display: flex; flex-direction: column; gap: 14px; }
+.unknown p { color: var(--muted); font-size: 14px; }
+#status { font-size: 14px; color: var(--muted); }
+#status:empty { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, .screen[data-phase="starting"] { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></symbol>
+  <symbol id="i-face" viewBox="0 0 16 16"><path d="M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11"/><circle cx="8" cy="7" r="2.5"/><path d="M4.5 12.5c.8-1.5 2-2.2 3.5-2.2s2.7.7 3.5 2.2"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 16 16"><path d="M2.5 4h11M6 4V2h4v2M3.5 4l.8 10h7.4l.8-10"/></symbol>
+</svg>
+
+<header class="bar">
+  <img src="/icon.ico" alt="">
+  <h1>Nametag Camera</h1>
+  <span class="bug" id="bug" data-phase="starting">Starting</span>
+  <p class="out" id="out">Getting ready…</p>
+</header>
+
+<main>
+  <section class="stage" aria-label="Preview">
+    <div class="cam">
+      <img id="feed" src="/stream" alt="Live preview of the camera with nametags" hidden>
+      <div class="screen" id="screen" data-phase="starting">
+        <h2 id="screen-title">Starting camera</h2>
+        <p id="screen-text">This can take up to 15 seconds.</p>
+      </div>
+      <div class="third" id="third" aria-hidden="true" hidden><span id="third-a">Player cam</span><span id="third-b">What Discord sees</span></div>
+    </div>
+    <p class="hint">In Discord, open <b>Settings → Voice &amp; Video → Camera</b> and pick <b>OBS Virtual Camera</b>.</p>
+    <section class="plate unknown">
+      <div class="top"><div class="tag-strip"><span class="tag" id="unknown-tag"></span></div></div>
+      <div class="field">
+        <label for="unknown">Tag for unknown faces</label>
+        <input type="text" id="unknown" maxlength="25" placeholder="No tag" autocomplete="off" spellcheck="false">
+      </div>
+      <p>Shown over anyone who isn't on the roster. Leave it blank to show no tag.</p>
+    </section>
+  </section>
+
+  <aside class="roster" aria-label="Roster">
+    <div class="roster-head"><h2 class="label">Roster</h2><span class="count" id="count"></span></div>
+    <p id="status" role="status"></p>
+    <ol class="plates" id="plates"></ol>
+    <button class="add" id="add"><svg class="i"><use href="#i-plus"/></svg>Add player</button>
+
+  </aside>
+</main>
+
+<template id="plate-tpl">
+  <li class="plate">
+    <div class="top"><div class="tag-strip"><span class="tag"></span></div><span class="oncam">On camera</span></div>
+    <div class="field"><label>Name on tag</label><input type="text" maxlength="25" placeholder="Type a name" autocomplete="off" spellcheck="false"></div>
+    <div class="actions">
+      <button class="primary" data-act="face"><svg class="i"><use href="#i-face"/></svg>Add face</button>
+      <div class="meter"><span class="segs"><i></i><i></i><i></i></span><span class="faces"></span></div>
+      <button class="quiet" data-act="ask" aria-label="Remove player" title="Remove player"><svg class="i"><use href="#i-bin"/></svg></button>
+    </div>
+    <div class="confirm" hidden>
+      <p></p>
+      <button class="danger" data-act="remove">Remove</button>
+      <button data-act="keep">Keep</button>
+    </div>
+    <p class="note" aria-live="polite"></p>
+  </li>
+</template>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const plates = $("plates");
+const SEGS = 3;  // 2-3 samples from slightly different angles is plenty
+let state = null;
+let shape = "";  // rebuild the plates only when the roster itself changes
+
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Nametag": "1" },
+    body: JSON.stringify(body || {}),
+  });
+  return res.json();
+}
+
+function debounce(fn, ms) {
+  let t;
+  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+}
+
+function say(text) { $("status").textContent = text; }
+
+function note(plate, text, tone = "", ms = 6000) {
+  const el = plate.querySelector(".note");
+  el.textContent = text;
+  el.dataset.tone = tone;
+  clearTimeout(plate.noteTimer);
+  plate.noteTimer = setTimeout(() => { el.textContent = ""; }, ms);
+}
+
+function facesText(n) {
+  return n ? `${n} face${n > 1 ? "s" : ""}` : "No face yet";
+}
+
+function buildPlates() {
+  plates.replaceChildren();
+  if (!state.people.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.innerHTML = "<b>No players yet.</b> Add yourself first: press Add player, type your name, then press Add face while you're on camera.";
+    plates.append(li);
+    return;
+  }
+  state.people.forEach((p, i) => {
+    const el = $("plate-tpl").content.firstElementChild.cloneNode(true);
+    const input = el.querySelector("input");
+    input.id = `name-${i}`;
+    el.querySelector("label").htmlFor = input.id;
+    input.value = p.name;
+    const save = debounce((name) => api(`/api/people/${i}/name`, { name }), 250);
+    input.addEventListener("input", () => { el.querySelector(".tag").textContent = input.value; save(input.value); });
+    el.addEventListener("click", (e) => act(e, el, i));
+    plates.append(el);
+  });
+}
+
+async function act(e, el, i) {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  const confirm = el.querySelector(".confirm");
+  const who = el.querySelector("input").value.trim() || "this player";
+  if (btn.dataset.act === "face") {
+    const label = btn.lastChild;
+    el.dataset.busy = "1";
+    btn.disabled = true;
+    label.textContent = "Capturing…";
+    const r = await api(`/api/people/${i}/face`);
+    delete el.dataset.busy;
+    btn.disabled = state.phase !== "live";
+    label.textContent = "Add face";
+    note(el, r.message, r.ok ? "good" : "bad");
+    refresh();
+  } else if (btn.dataset.act === "ask") {
+    const n = state.people[i].faces;
+    confirm.querySelector("p").textContent = n
+      ? `Remove ${who} and their ${n} saved face${n > 1 ? "s" : ""}? This can't be undone.`
+      : `Remove ${who}?`;
+    el.querySelector(".actions").hidden = true;
+    confirm.hidden = false;
+    confirm.querySelector("[data-act=keep]").focus();
+  } else if (btn.dataset.act === "keep") {
+    confirm.hidden = true;
+    el.querySelector(".actions").hidden = false;
+  } else if (btn.dataset.act === "remove") {
+    await api(`/api/people/${i}/remove`);
+    say(`Removed ${who}.`);
+    shape = "";
+    refresh();
+  }
+}
+
+function render() {
+  const s = state;
+  $("bug").dataset.phase = s.phase;
+  $("bug").textContent = { starting: "Starting", live: "Live", stopped: "Off air", error: "Off air" }[s.phase];
+  $("out").innerHTML = s.phase === "live"
+    ? `Sending to <b>${s.device}</b> · ${s.width}×${s.height} · ${s.fps} fps · ${s.faces} face${s.faces === 1 ? "" : "s"} in view`
+    : s.phase === "starting" ? "Getting ready…" : "Not sending video";
+
+  const screen = $("screen");
+  screen.hidden = s.phase === "live";
+  screen.dataset.phase = s.phase;
+  $("screen-title").textContent = s.title;
+  $("screen-text").textContent = s.message;
+  const live = s.people.filter((p) => p.live).map((p) => p.name || "Unnamed");
+  $("third").hidden = s.phase !== "live";
+  $("third-a").textContent = live.length ? "On cam" : "Player cam";
+  $("third-b").textContent = live.length ? live.join(" · ") : "What Discord sees";
+  const feed = $("feed");
+  feed.hidden = s.phase === "starting" || s.phase === "error";
+
+  const n = s.people.length;
+  $("count").textContent = `${n} player${n === 1 ? "" : "s"}`;
+  const next = s.people.length ? s.people.map(() => "p").join("") : "empty";
+  if (next !== shape) { shape = next; buildPlates(); }
+  if (!n) return;
+  [...plates.children].forEach((el, i) => {
+    const p = s.people[i];
+    const input = el.querySelector("input");
+    if (document.activeElement !== input) input.value = p.name;
+    el.querySelector(".tag").textContent = input.value;
+    el.toggleAttribute("data-live", p.live);
+    el.toggleAttribute("data-empty", !p.faces);
+    el.querySelector(".faces").textContent = facesText(p.faces);
+    el.querySelector("[data-act=ask]").ariaLabel = `Remove ${p.name || "this player"}`;
+    el.querySelectorAll(".segs i").forEach((seg, k) => seg.classList.toggle("on", k < p.faces));
+    el.querySelector("[data-act=face]").disabled = s.phase !== "live" || !!el.dataset.busy;
+  });
+
+  const unknown = $("unknown");
+  if (document.activeElement !== unknown) unknown.value = s.unknown;
+  $("unknown-tag").textContent = unknown.value;
+}
+
+async function refresh() {
+  try {
+    state = await (await fetch("/api/state")).json();
+    render();
+  } catch { /* window closing */ }
+}
+
+$("add").addEventListener("click", async () => {
+  await api("/api/people");
+  shape = "";
+  await refresh();
+  const last = plates.lastElementChild;
+  last?.querySelector("input").focus();
+  if (last) note(last, "Type their name, then press Add face 2–3 times while they're the biggest face on camera, turning their head a little each time.", "", 15000);
+  last?.scrollIntoView({ block: "nearest" });
+});
+const saveUnknown = debounce((text) => api("/api/unknown", { text }), 250);
+$("unknown").addEventListener("input", (e) => { $("unknown-tag").textContent = e.target.value; saveUnknown(e.target.value); });
+$("feed").addEventListener("error", () => setTimeout(() => { $("feed").src = "/stream?" + Date.now(); }, 1000));
+
+refresh();
+setInterval(refresh, 500);
+</script>
+</body>
+</html>

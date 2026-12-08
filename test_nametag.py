@@ -182,4 +182,37 @@ assert t.name == "B"  # a turned head failing recognition never drops a known na
 t2 = Track(face(0, 0)); t2.vote(None); assert t2.name is None and t2.named  # strangers stay unknown
 t2.vote("A"); t2.vote("A"); t2.vote("A"); assert t2.name == "A"  # ...until recognised
 
+# window server: page, state, edits, and refusing anything that isn't this window
+import json, tempfile, urllib.error, urllib.request
+import nametag
+
+eng = nametag.Engine(Path(tempfile.mkdtemp()) / "people.json")
+base = f"http://127.0.0.1:{nametag.serve(eng).server_address[1]}"
+
+
+def call(path, body=None, headers=None):
+    req = urllib.request.Request(base + path, None if body is None else json.dumps(body).encode(),
+                                 {"X-Nametag": "1", **(headers or {})})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+assert call("/")[0] == 200 and b"Nametag Camera" in call("/")[1]
+assert call("/fonts/..%2Fnametag.py")[0] == 404 and call("/fonts/../nametag.py")[0] == 404
+assert call("/api/people", {}, {"X-Nametag": ""})[0] == 403  # cross-site posts can't send the header
+assert call("/api/state", headers={"Host": "evil.example"})[0] == 403  # DNS rebinding
+assert call("/api/people", {})[0] == 200
+assert call("/api/people/0/name", {"name": "x" * 40})[0] == 200
+assert call("/api/unknown", {"text": "???"})[0] == 200
+st = json.loads(call("/api/state")[1])
+assert st["phase"] == "starting" and st["unknown"] == "???"
+assert st["people"] == [{"name": "x" * 25, "faces": 0, "live": False}]  # 25-character limit
+assert json.loads(call("/api/people/0/face", {})[1])["ok"] is False  # no face in view
+assert call("/api/people/5/name", {"name": "a"})[0] == 404 and call("/api/people/x/remove", {})[0] == 404
+assert call("/api/people/0/remove", {})[0] == 200 and json.loads(call("/api/state")[1])["people"] == []
+assert nametag.load_people(eng.path)["unknown"] == "???"  # saved to disk
+
 print("ok")

@@ -38,7 +38,7 @@ def build():
         make_icon()
     PyInstaller.__main__.run([
         "--noconfirm", "--windowed", "--name", APP, "--icon", str(ICON),
-        "--add-data", f"{ICON};.", "--collect-data", "sv_ttk",
+        "--add-data", f"{ICON};.", "--add-data", f"{HERE / 'ui'};ui",
         str(HERE / "nametag.py"),
     ])
     out = HERE / "dist" / APP
