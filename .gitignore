@@ -7,3 +7,7 @@ nametag.png
 .superpowers/
 *.part
 *.tmp
+build/
+dist/
+*.spec
+nametag-error.log

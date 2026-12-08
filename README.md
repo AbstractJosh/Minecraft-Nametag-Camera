@@ -2,10 +2,14 @@
 
 Puts a Minecraft-style nametag over every face in your webcam feed and sends it to the **OBS Virtual Camera**, so Discord or OBS can use it like a normal webcam. OBS must be installed (for the virtual camera driver) but doesn't need to be running.
 
+**Run it:** open `dist/Nametag Camera/Nametag Camera.exe` (pin it to Start or make a desktop shortcut). Your people, face data and font live in that folder next to the exe.
+
+**Build the exe** (after changing the code):
 ```
-pip install opencv-python pyvirtualcam pillow
-python nametag.py
+pip install opencv-python pyvirtualcam pillow sv-ttk pyinstaller
+python build.py
 ```
+It copies the face models, `fonts/` and your `people.json` into `dist/Nametag Camera/` (never overwriting saved people there). To run from source instead: `python nametag.py`.
 
 1. Put a Minecraft font (.ttf or .otf, any name) in `fonts/` (not included in this repo). Without it a default font is used.
 2. In the window: **+ Add person**, type a name (max 25 characters), then press **Add face** 2-3 times while that person is the biggest face in view, turning slightly between presses.
