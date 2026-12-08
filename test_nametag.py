@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 
 from core import (
+    REF_FACE_HEIGHT,
     OneEuro,
     find_font,
     LOST_HOLD_FRAMES, TAG_HEIGHT_SCALE, Track, Tracker, best_match, load_people, overlay_tag,
@@ -146,7 +147,10 @@ def face(x, y, w=100, nose_dx=0.0, nose_dy=0.0):  # YuNet-shaped row: box, eyes,
                      x + 35, y + 80, x + 65, y + 80, 0.99], np.float32)
 
 ax, ay, h, ang, yaw, pitch = tag_target(face(100, 100))
-assert (round(ax), round(h), round(ang)) == (150, round(TAG_HEIGHT_SCALE * 100), 0)
+assert (round(ax), round(ang)) == (150, 0)
+assert round(tag_target(face(0, 0, w=REF_FACE_HEIGHT))[2]) == round(TAG_HEIGHT_SCALE * REF_FACE_HEIGHT)  # normal distance
+near, far = tag_target(face(0, 0, w=200))[2], tag_target(face(0, 0, w=100))[2]
+assert near / far > 2.5  # face twice as big -> tag ~3x as big: distance is exaggerated
 assert ay < 100 - 0.4 * 100  # sits well above the face box (on top of the head)
 assert abs(yaw) < 1 and abs(pitch) < 1  # frontal face: no turn
 assert tag_target(face(100, 100, nose_dx=15))[4] > 15  # nose to image-right: turned right

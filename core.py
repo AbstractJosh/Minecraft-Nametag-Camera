@@ -10,7 +10,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 # --- settings: tune these live ---
-TAG_HEIGHT_SCALE = 0.5  # tag height / face height
+TAG_HEIGHT_SCALE = 0.4  # tag height / face height, at REF_FACE_HEIGHT
+REF_FACE_HEIGHT = 150  # face height (camera px) of a normal sitting distance
+DISTANCE_POWER = 1.6  # tag size ~ face size ** this; 1 = real-world, higher = exaggerates near/far
 TAG_GAP = 0.5  # gap between top of face box and tag, in face heights
 # One Euro smoothing of [x, y, height, roll, yaw, pitch]: heavy when still, light when moving.
 SMOOTH_MIN_CUTOFF = (0.3, 0.3, 0.3, 0.2, 0.2, 0.2)  # Hz; lower = less wobble when sitting still
@@ -199,7 +201,8 @@ def tag_target(face):
     lift = (fh / 2 + TAG_GAP * fh) * math.cos(math.radians(pitch))  # looking down brings the top forward
     side = -math.sin(math.radians(yaw)) * SKULL_DEPTH * fh  # skull centre sits behind the face
     ox, oy = side * math.cos(a) - lift * math.sin(a), side * math.sin(a) + lift * math.cos(a)  # y up
-    return np.array([x + fw / 2 + ox, y + fh / 2 - oy, TAG_HEIGHT_SCALE * fh, roll, yaw, pitch])
+    height = TAG_HEIGHT_SCALE * REF_FACE_HEIGHT * (fh / REF_FACE_HEIGHT) ** DISTANCE_POWER
+    return np.array([x + fw / 2 + ox, y + fh / 2 - oy, height, roll, yaw, pitch])
 
 
 class OneEuro:
