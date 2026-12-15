@@ -33,6 +33,20 @@ MATCH_THRESHOLD = 0.363  # SFace cosine score needed to count as a known person
 RECOGNIZE_EVERY = 5  # re-check who each face is every N frames
 NAME_SWITCH_VOTES = 3  # a face's name changes only after N agreeing checks in a row
 
+# Guided face scan (Add face). Yaw/pitch come from tag_target, so these are its degrees, not real ones.
+SCAN_CENTER_YAW = 10  # within this many degrees counts as looking straight at the camera
+SCAN_TURN = 22  # degrees of yaw from straight-on that counts as turned left/right
+SCAN_TILT = 12  # degrees of pitch from straight-on that counts as chin up/down
+SCAN_HOLD = 4  # frames a pose must hold before it's captured (rides out landmark jitter)
+SCAN_MIN_FACE = 90  # face height in camera px; smaller asks them to come closer
+SCAN_STEPS = {  # pose: (instruction, hint), in the order they're asked for
+    "center": ("Look straight at the camera", "Hold still for a moment."),
+    "left": ("Turn your head left", "Slowly, until the left arrow lights up."),
+    "right": ("Turn your head right", "Slowly, until the right arrow lights up."),
+    "up": ("Tilt your chin up", "Just a little, until the top arrow lights up."),
+    "down": ("Tilt your chin down", "Just a little, until the bottom arrow lights up."),
+}
+
 MAX_NAME = 25
 TAG_FONT_SIZE = 64
 TAG_BG = (0, 0, 0, 102)  # black, 40% opacity
@@ -203,6 +217,52 @@ def tag_target(face):
     ox, oy = side * math.cos(a) - lift * math.sin(a), side * math.sin(a) + lift * math.cos(a)  # y up
     height = TAG_HEIGHT_SCALE * REF_FACE_HEIGHT * (fh / REF_FACE_HEIGHT) ** DISTANCE_POWER
     return np.array([x + fw / 2 + ox, y + fh / 2 - oy, height, roll, yaw, pitch])
+
+
+class FaceScan:
+    """Walks one person through looking straight on, left, right, up and down, keeping one face
+    sample per pose. Left/right/up/down are measured from their own straight-on pose, so a face
+    whose neutral pitch reads off still works. "left" is the person's left (nose to image-right)."""
+
+    def __init__(self):
+        self.samples = {}  # pose -> feature
+        self.base = None  # (yaw, pitch) looking straight on
+        self.pose, self.held = None, 0
+        self.title, self.message = SCAN_STEPS["center"]
+
+    @property
+    def done(self):
+        return len(self.samples) == len(SCAN_STEPS)
+
+    def pose_of(self, yaw, pitch):
+        if self.base is None:
+            return "center" if abs(yaw) < SCAN_CENTER_YAW else None
+        dy, dp = yaw - self.base[0], pitch - self.base[1]
+        if abs(dy) >= SCAN_TURN and abs(dy) >= abs(dp):
+            return "left" if dy > 0 else "right"
+        if abs(dp) >= SCAN_TILT:
+            return "down" if dp > 0 else "up"
+        return None
+
+    def update(self, face, feature):
+        """Feed this frame's face row (or None). `feature(face)` is called only when a pose is captured."""
+        if self.done:
+            return
+        if face is None or face[3] < SCAN_MIN_FACE:
+            self.pose = None
+            self.title, self.message = (
+                ("Can't see your face", "Look at the camera, with nobody else closer to it.") if face is None
+                else ("Come a bit closer", "Your face is too small for a good scan."))
+            return
+        _, _, _, _, yaw, pitch = tag_target(face)
+        pose = self.pose_of(yaw, pitch)
+        self.held, self.pose = (self.held + 1 if pose == self.pose else 1), pose
+        if pose is not None and pose not in self.samples and self.held >= SCAN_HOLD:
+            self.samples[pose] = feature(face)
+            if pose == "center":
+                self.base = (yaw, pitch)
+        todo = [p for p in SCAN_STEPS if p not in self.samples]
+        self.title, self.message = SCAN_STEPS[todo[0]] if todo else ("Face added", "")
 
 
 class OneEuro:

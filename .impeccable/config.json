@@ -8,6 +8,15 @@
         "value": "ui\",sans-serif",
         "createdAt": "2026-12-08T11:32:10.666Z",
         "reason": "agent: \"Segoe UI\", sans-serif is only the offline fallback after Barlow, parsed as its own font"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "ui/index.html"
+        ],
+        "createdAt": "2026-12-15T14:10:29.060Z",
+        "reason": "Claude: #scan-feed gets its src (/stream) only while the scan dialog is open, so a closed dialog doesn't hold a second camera stream"
       }
     ]
   }

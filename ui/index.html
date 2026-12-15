@@ -193,6 +193,38 @@ button.danger:hover { background: var(--live); filter: brightness(1.15); }
 #status { font-size: 14px; color: var(--muted); }
 #status:empty { display: none; }
 
+/* Add face: the guided scan */
+dialog.scan {
+  width: min(640px, calc(100vw - 48px)); max-height: calc(100vh - 48px); padding: 0; margin: auto;
+  background: var(--plate); color: var(--text); border: 1px solid var(--seam-hi);
+}
+dialog.scan::backdrop { background: rgb(13 15 20 / .85); }
+.scan .cam { border: 0; border-bottom: 1px solid var(--seam); }
+.scan .cam img { transform: scaleX(-1); }  /* a mirror, so "turn left" moves toward the left arrow */
+.arrow {
+  position: absolute; display: grid; place-items: center; width: 36px; height: 36px;
+  background: rgb(13 15 20 / .7); color: var(--muted); border: 2px solid var(--seam-hi);
+  transition: background-color .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease);
+}
+.arrow svg.i { width: 18px; height: 18px; }
+.arrow[data-pose="up"] { top: 14px; left: calc(50% - 18px); }
+.arrow[data-pose="down"] { bottom: 14px; left: calc(50% - 18px); }
+.arrow[data-pose="left"] { left: 14px; top: calc(50% - 18px); }
+.arrow[data-pose="right"] { right: 14px; top: calc(50% - 18px); }
+.arrow[data-pose="right"] svg { rotate: 180deg; }
+.arrow[data-pose="up"] svg { rotate: 90deg; }
+.arrow[data-pose="down"] svg { rotate: -90deg; }
+.arrow.next { border-color: var(--cyan); color: var(--cyan); animation: beckon 1s var(--ease) infinite alternate; }
+.arrow.got { background: var(--cyan); border-color: var(--cyan); color: var(--ink); animation: none; }
+@keyframes beckon { to { border-color: transparent; } }
+.scan-body { padding: 20px 24px 24px; display: grid; gap: 6px; }
+.scan-body h2:not(.label) { font: 700 22px/1.1 var(--cond); letter-spacing: .06em; text-transform: uppercase; }
+.scan-body p { color: var(--muted); min-height: 1.45em; }
+.scan[data-done] .scan-body h2:not(.label) { color: var(--cyan); }
+.scan-foot { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.scan-foot .meter { color: var(--muted); }
+.scan-foot button { margin-left: auto; }
+
 @media (prefers-reduced-motion: reduce) {
   *, .screen[data-phase="starting"] { animation: none !important; transition: none !important; }
 }
@@ -202,6 +234,7 @@ button.danger:hover { background: var(--live); filter: brightness(1.15); }
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></symbol>
   <symbol id="i-face" viewBox="0 0 16 16"><path d="M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11"/><circle cx="8" cy="7" r="2.5"/><path d="M4.5 12.5c.8-1.5 2-2.2 3.5-2.2s2.7.7 3.5 2.2"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M13.5 8h-11M7 3.5 2.5 8 7 12.5"/></symbol>
   <symbol id="i-bin" viewBox="0 0 16 16"><path d="M2.5 4h11M6 4V2h4v2M3.5 4l.8 10h7.4l.8-10"/></symbol>
 </svg>
 
@@ -242,13 +275,32 @@ button.danger:hover { background: var(--live); filter: brightness(1.15); }
   </aside>
 </main>
 
+<dialog class="scan" id="scan" aria-labelledby="scan-title" aria-describedby="scan-text">
+  <div class="cam">
+    <img id="scan-feed" alt="Mirrored camera preview for the face scan">
+    <span class="arrow" data-pose="up" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
+    <span class="arrow" data-pose="left" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
+    <span class="arrow" data-pose="right" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
+    <span class="arrow" data-pose="down" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
+  </div>
+  <div class="scan-body">
+    <h2 class="label" id="scan-who"></h2>
+    <h2 id="scan-title" aria-live="polite"></h2>
+    <p id="scan-text"></p>
+    <div class="scan-foot">
+      <div class="meter"><span class="segs" id="scan-segs"><i></i><i></i><i></i><i></i><i></i></span><span id="scan-count"></span></div>
+      <button id="scan-close">Cancel</button>
+    </div>
+  </div>
+</dialog>
+
 <template id="plate-tpl">
   <li class="plate">
     <div class="top"><div class="tag-strip"><span class="tag"></span></div><span class="oncam">On camera</span></div>
     <div class="field"><label>Name on tag</label><input type="text" maxlength="25" placeholder="Type a name" autocomplete="off" spellcheck="false"></div>
     <div class="actions">
       <button class="primary" data-act="face"><svg class="i"><use href="#i-face"/></svg>Add face</button>
-      <div class="meter"><span class="segs"><i></i><i></i><i></i></span><span class="faces"></span></div>
+      <div class="meter"><span class="segs"><i></i><i></i><i></i><i></i><i></i></span><span class="faces"></span></div>
       <button class="quiet" data-act="ask" aria-label="Remove player" title="Remove player"><svg class="i"><use href="#i-bin"/></svg></button>
     </div>
     <div class="confirm" hidden>
@@ -263,11 +315,14 @@ button.danger:hover { background: var(--live); filter: brightness(1.15); }
 <script>
 const $ = (id) => document.getElementById(id);
 const plates = $("plates");
-const SEGS = 3;  // 2-3 samples from slightly different angles is plenty
+const POSES = ["center", "left", "right", "up", "down"];  // one face scan saves a view from each
 let state = null;
 let shape = "";  // rebuild the plates only when the roster itself changes
 
+let epoch = 0;  // bumped by every edit, so a state fetched before it can't undo what it shows
+
 async function api(path, body) {
+  epoch++;
   const res = await fetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Nametag": "1" },
@@ -323,15 +378,7 @@ async function act(e, el, i) {
   const confirm = el.querySelector(".confirm");
   const who = el.querySelector("input").value.trim() || "this player";
   if (btn.dataset.act === "face") {
-    const label = btn.lastChild;
-    el.dataset.busy = "1";
-    btn.disabled = true;
-    label.textContent = "Capturing…";
-    const r = await api(`/api/people/${i}/face`);
-    delete el.dataset.busy;
-    btn.disabled = state.phase !== "live";
-    label.textContent = "Add face";
-    note(el, r.message, r.ok ? "good" : "bad");
+    await api(`/api/people/${i}/scan`);
     refresh();
   } else if (btn.dataset.act === "ask") {
     const n = state.people[i].faces;
@@ -387,17 +434,44 @@ function render() {
     el.querySelector(".faces").textContent = facesText(p.faces);
     el.querySelector("[data-act=ask]").ariaLabel = `Remove ${p.name || "this player"}`;
     el.querySelectorAll(".segs i").forEach((seg, k) => seg.classList.toggle("on", k < p.faces));
-    el.querySelector("[data-act=face]").disabled = s.phase !== "live" || !!el.dataset.busy;
+    el.querySelector("[data-act=face]").disabled = s.phase !== "live";
   });
 
+  renderScan(s);
   const unknown = $("unknown");
   if (document.activeElement !== unknown) unknown.value = s.unknown;
   $("unknown-tag").textContent = unknown.value;
 }
 
+function renderScan(s) {
+  const d = $("scan"), scan = s.scan;
+  if (!scan) { if (d.open) d.close(); return; }
+  if (!d.open) {
+    $("scan-feed").src = "/stream?scan";
+    d.showModal();
+  }
+  const live = s.phase === "live";
+  d.toggleAttribute("data-done", scan.done);
+  $("scan-who").textContent = `Face scan · ${scan.name || "Unnamed player"}`;
+  $("scan-title").textContent = live || scan.done ? scan.title : s.title;
+  $("scan-text").textContent = live || scan.done ? scan.message : s.message;
+  const next = POSES.find((p) => !scan.got.includes(p));
+  d.querySelectorAll(".arrow").forEach((a) => {
+    a.classList.toggle("got", scan.got.includes(a.dataset.pose));
+    a.classList.toggle("next", a.dataset.pose === next);
+  });
+  $("scan-segs").querySelectorAll("i").forEach((seg, k) => seg.classList.toggle("on", k < scan.got.length));
+  $("scan-count").textContent = `${scan.got.length} of ${POSES.length} views`;
+  $("scan-close").textContent = scan.done ? "Done" : "Cancel";
+  $("scan-close").classList.toggle("primary", scan.done);
+}
+
 async function refresh() {
   try {
-    state = await (await fetch("/api/state")).json();
+    const e = epoch;
+    const next = await (await fetch("/api/state")).json();
+    if (e !== epoch) return;  // an edit landed meanwhile; the next refresh shows it
+    state = next;
     render();
   } catch { /* window closing */ }
 }
@@ -408,15 +482,22 @@ $("add").addEventListener("click", async () => {
   await refresh();
   const last = plates.lastElementChild;
   last?.querySelector("input").focus();
-  if (last) note(last, "Type their name, then press Add face 2–3 times while they're the biggest face on camera, turning their head a little each time.", "", 15000);
+  if (last) note(last, "Type their name, then press Add face and follow the steps on screen.", "", 15000);
   last?.scrollIntoView({ block: "nearest" });
 });
 const saveUnknown = debounce((text) => api("/api/unknown", { text }), 250);
 $("unknown").addEventListener("input", (e) => { $("unknown-tag").textContent = e.target.value; saveUnknown(e.target.value); });
 $("feed").addEventListener("error", () => setTimeout(() => { $("feed").src = "/stream?" + Date.now(); }, 1000));
 
+$("scan-close").addEventListener("click", () => $("scan").close());
+$("scan").addEventListener("close", async () => {
+  $("scan-feed").removeAttribute("src");  // drop the second preview stream
+  if (state.scan) { await api("/api/scan/stop"); refresh(); }
+});
+
 refresh();
 setInterval(refresh, 500);
+setInterval(() => state?.scan && refresh(), 150);  // keep the scan's instructions snappy
 </script>
 </body>
 </html>

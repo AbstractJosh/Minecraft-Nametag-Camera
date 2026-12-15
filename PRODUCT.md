@@ -26,7 +26,7 @@ It recognises specific people: each registered person gets their own name over t
 
 - Used alongside Discord and/or OBS while a call or stream is live. Sometimes set up and minimised; sometimes left open beside Discord/OBS to change names or the unknown tag mid-session.
 - The window shows a live preview of exactly what the virtual camera sends.
-- Registering a face: add a person, type a name, press "Add face" 2-3 times while they are the biggest face on camera, turning slightly between presses.
+- Registering a face: add a person, type a name, press "Add face" and follow the guided face scan (straight on, left, right, up, down) while they are the biggest face on camera; it saves the face by itself once it has all five views.
 - Requires OBS to be installed (for the virtual camera driver), not running. Only one program can use the webcam at a time.
 
 ## Capabilities and Constraints

@@ -19,7 +19,7 @@ os.environ.setdefault("OPENCV_VIDEOIO_MSMF_ENABLE_HW_TRANSFORMS", "0")
 import cv2
 
 from core import (
-    find_font,
+    find_font, FaceScan,
     MATCH_THRESHOLD, MAX_NAME, RECOGNIZE_EVERY, Tracker, best_match,
     load_people, overlay_tag, render_tag, save_people,
 )
@@ -85,7 +85,8 @@ class Engine:
         self.data = load_people(people_path)
         self.lock = threading.Lock()
         self.tracker = Tracker()
-        self.raw, self.faces = None, []  # last clean frame and its detections, for "Add face"
+        self.raw, self.faces = None, []  # last clean frame and its detections
+        self.scan = None  # (person, FaceScan) while the Add face screen is open
         self.phase, self.title, self.message = "starting", "Starting camera", "This can take up to 15 seconds."
         self.device, self.size, self.fps = "", (0, 0), 0.0
         self.jpeg, self.frame_ready = None, threading.Condition()
@@ -147,6 +148,8 @@ class Engine:
             self.faces = [] if faces is None else list(faces)
             self.raw = frame.copy()
             self.tracker.update(self.faces)
+            if self.scan and not self.scan[1].done:
+                self.scan_step(*self.scan)
             for t in self.tracker.tracks:
                 if t.lost == 0 and (not t.named or t.age % RECOGNIZE_EVERY == 0):
                     feature = self.recognizer.feature(self.recognizer.alignCrop(self.raw, t.face))
@@ -159,6 +162,8 @@ class Engine:
 
         self.cam.send(frame)
         self.phase = "live"
+        if self.scan:  # the Add face screen shows itself mirrored, so give it the frame without tags
+            frame = self.raw
         small = cv2.resize(frame, (PREVIEW_WIDTH, round(frame.shape[0] * PREVIEW_WIDTH / frame.shape[1])))
         jpeg = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, PREVIEW_QUALITY])[1].tobytes()
         with self.frame_ready:
@@ -166,6 +171,16 @@ class Engine:
             self.frame_ready.notify_all()
         rate = 1 / max(time.perf_counter() - started, 1e-3)  # includes waiting for the camera: real frame rate
         self.fps = rate if not self.fps else self.fps * 0.9 + rate * 0.1
+
+    def scan_step(self, person, scan):
+        scan.update(max(self.faces, key=area) if self.faces else None,
+                    lambda face: self.recognizer.feature(self.recognizer.alignCrop(self.raw, face)).ravel().tolist())
+        if scan.done:
+            person["faces"] += scan.samples.values()
+            self.save()
+            scan.message = f"Saved {len(scan.samples)} views of {person['name'] or 'this player'}. Their tag shows up whenever they're on camera."
+            for t in self.tracker.tracks:  # re-check everyone now, so the new tag shows straight away
+                t.named = False
 
     # --- what the window reads and edits ---
     def state(self):
@@ -177,6 +192,10 @@ class Engine:
                 "faces": len(self.faces), "unknown": self.data["unknown"],
                 "people": [{"name": p["name"], "faces": len(p["faces"]), "live": id(p) in on_camera}
                            for p in self.data["people"]],
+                "scan": self.scan and {
+                    "name": self.scan[0]["name"], "got": list(self.scan[1].samples), "done": self.scan[1].done,
+                    "title": self.scan[1].title, "message": self.scan[1].message,
+                },
             }
 
     def save(self):
@@ -200,26 +219,20 @@ class Engine:
     def remove(self, i):
         with self.lock:
             person = self.data["people"].pop(i)
+            if self.scan and self.scan[0] is person:
+                self.scan = None
             for t in self.tracker.tracks:  # forget it on faces already recognised as them
                 if t.name is person:
                     t.name, t.named = None, False
             self.save()
 
-    def add_face(self, i):
+    def start_scan(self, i):
         with self.lock:
-            person = self.data["people"][i]
-            who = person["name"] or "this player"
-            if not self.faces or self.recognizer is None:
-                return {"ok": False, "message": "No face in view. Get them on camera, then try again."}
-            face = max(self.faces, key=area)
-            feature = self.recognizer.feature(self.recognizer.alignCrop(self.raw, face))
-            person["faces"].append(feature.ravel().tolist())
-            self.save()
-            for t in self.tracker.tracks:  # re-check everyone now, so the new tag shows straight away
-                t.named = False
-            n = len(person["faces"])
-        tip = " Turn your head a little and add another." if n < 3 else ""
-        return {"ok": True, "message": f"Saved face {n} for {who}.{tip}"}
+            self.scan = (self.data["people"][i], FaceScan())
+
+    def stop_scan(self):
+        with self.lock:
+            self.scan = None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -286,6 +299,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if parts == ["api", "people"]:
                 engine.add_person()
+            elif parts == ["api", "scan", "stop"]:
+                engine.stop_scan()
             elif parts == ["api", "unknown"]:
                 engine.set_unknown(body.get("text", ""))
             elif parts[:2] == ["api", "people"] and len(parts) == 4:
@@ -294,8 +309,8 @@ class Handler(BaseHTTPRequestHandler):
                     engine.rename(i, body.get("name", ""))
                 elif action == "remove":
                     engine.remove(i)
-                elif action == "face":
-                    return self.send(200, json.dumps(engine.add_face(i)).encode())
+                elif action == "scan":
+                    engine.start_scan(i)
                 else:
                     raise IndexError
             else:

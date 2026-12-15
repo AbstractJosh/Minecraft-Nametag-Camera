@@ -9,7 +9,7 @@ OBS must be installed (it provides the virtual camera driver) but doesn't need t
 Open `dist/Nametag Camera/Nametag Camera.exe` (pin it to Start or make a desktop shortcut). Your people, face data and font live in that folder next to the exe.
 
 1. Put a Minecraft font (.ttf or .otf, any name) in `fonts/` next to the exe (not included in this repo). Without it a default font is used.
-2. Press **Add player**, type a name (max 25 characters), then press **Add face** 2-3 times while that person is the biggest face in view, turning their head a little between presses. The plate's meter fills as faces are saved.
+2. Press **Add player**, type a name (max 25 characters), then press **Add face** and follow the face scan: look straight at the camera, then turn left, right, up and down as the arrows ask. The face is saved once all five views are captured, and the plate's meter fills.
 3. In Discord: **Settings → Voice & Video → Camera → OBS Virtual Camera**.
 
 The window:

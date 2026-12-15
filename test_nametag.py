@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 
 from core import (
-    REF_FACE_HEIGHT,
+    REF_FACE_HEIGHT, SCAN_HOLD, SCAN_STEPS, FaceScan,
     OneEuro,
     find_font,
     LOST_HOLD_FRAMES, TAG_HEIGHT_SCALE, Track, Tracker, best_match, load_people, overlay_tag,
@@ -182,6 +182,27 @@ assert t.name == "B"  # a turned head failing recognition never drops a known na
 t2 = Track(face(0, 0)); t2.vote(None); assert t2.name is None and t2.named  # strangers stay unknown
 t2.vote("A"); t2.vote("A"); t2.vote("A"); assert t2.name == "A"  # ...until recognised
 
+# --- FaceScan: straight on first, then each turn measured from it ---
+def posed(dx=0.0, dy=0.0, size=150):
+    """A YuNet-style row looking straight on, nose moved by (dx, dy) eye-distances."""
+    e = size * 0.4
+    return np.float32([100, 100, size, size, 150 - e / 2, 160, 150 + e / 2, 160,
+                       150 + dx * e, 160 + 0.5 * e + dy * e, 140, 160 + e, 160, 160 + e])
+
+scan, calls = FaceScan(), []
+grab = lambda f: calls.append(f) or len(calls)
+scan.update(None, grab); assert scan.title == "Can't see your face" and not calls
+scan.update(posed(size=40), grab); assert scan.title == "Come a bit closer"
+for _ in range(SCAN_HOLD - 1):
+    scan.update(posed(), grab)
+assert not calls  # has to hold the pose first
+scan.update(posed(), grab); assert list(scan.samples) == ["center"] and scan.title == SCAN_STEPS["left"][0]
+for nose in [(0.5, 0), (-0.5, 0), (0, -0.3), (0, 0.3)]:  # left, right, up, down
+    for _ in range(SCAN_HOLD):
+        scan.update(posed(*nose), grab)
+assert list(scan.samples) == ["center", "left", "right", "up", "down"] and scan.done and len(calls) == 5
+scan.update(posed(), grab); assert len(calls) == 5  # finished scans ignore frames
+
 # window server: page, state, edits, and refusing anything that isn't this window
 import json, tempfile, urllib.error, urllib.request
 import nametag
@@ -210,9 +231,12 @@ assert call("/api/unknown", {"text": "???"})[0] == 200
 st = json.loads(call("/api/state")[1])
 assert st["phase"] == "starting" and st["unknown"] == "???"
 assert st["people"] == [{"name": "x" * 25, "faces": 0, "live": False}]  # 25-character limit
-assert json.loads(call("/api/people/0/face", {})[1])["ok"] is False  # no face in view
+assert call("/api/people/0/scan", {})[0] == 200 and json.loads(call("/api/state")[1])["scan"]["got"] == []
+assert call("/api/scan/stop", {})[0] == 200 and json.loads(call("/api/state")[1])["scan"] is None
+call("/api/people/0/scan", {})  # removing the player mid-scan ends the scan
 assert call("/api/people/5/name", {"name": "a"})[0] == 404 and call("/api/people/x/remove", {})[0] == 404
 assert call("/api/people/0/remove", {})[0] == 200 and json.loads(call("/api/state")[1])["people"] == []
+assert json.loads(call("/api/state")[1])["scan"] is None
 assert nametag.load_people(eng.path)["unknown"] == "???"  # saved to disk
 
 print("ok")
