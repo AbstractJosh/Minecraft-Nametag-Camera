@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Delegated: plain HTML/CSS/JS page rendered in a pywebview window (WebView2 on Windows), served by the Python app; no framework and no build step. Chosen because the UI is one screen, the camera/tracking core is Python, and the app ships as a PyInstaller `Nametag Camera.exe`.
+Delegated: plain HTML/CSS/JS page rendered in a WebView2 window, served by the Rust app; no framework and no build step for the page. Chosen because the UI is one screen and the app ships as a single `Nametag Camera.exe` with the page built in.
 
 ## Users
 
@@ -34,8 +34,8 @@ It recognises specific people: each registered person gets their own name over t
 - Names (and the unknown tag) are at most 25 characters; the tag shows exactly what was typed. Blank unknown tag = strangers get no tag.
 - Face data is stored as numbers (no photos) in `people.json` next to the exe; it is never committed to the public repo.
 - States the UI must cover: starting camera (up to ~15 s), downloading face models (first run without bundled models), live, camera stopped, webcam unavailable, OBS Virtual Camera unavailable/in use, no face in view when adding a face, person with no face samples yet.
-- Tuning values (tag size, smoothing, camera look) live in `core.py`, not in the UI.
-- Ships as a one-folder PyInstaller build launched by double-clicking `Nametag Camera.exe`; no console window.
+- Tuning values (tag size, smoothing, camera look) live in `src/core.rs`, not in the UI.
+- Ships as a single `Nametag Camera.exe` (Rust), launched by double-clicking; no console window.
 
 ## Brand Commitments
 

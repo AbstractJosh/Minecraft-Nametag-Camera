@@ -5,7 +5,7 @@ primary_target: "ui/index.html"
 related_targets: []
 ---
 
-Scope: the Nametag Camera app window (ui/index.html served by nametag.py inside a pywebview window). Mode: Operate.
+Scope: the Nametag Camera app window (ui/index.html served by src/main.rs inside a WebView2 window). Mode: Operate.
 
 Audience and job: the owner and a few friends, on camera in Discord or OBS. They confirm the tag is live, register people, edit names and the unknown tag, sometimes mid-call.
 

@@ -25,21 +25,29 @@ Names and face data are saved to `people.json` (face data as numbers, no photos)
 
 ## Build the exe
 
+Needs Rust (GNU toolchain) and MinGW, both per-user installs:
+
 ```
-pip install opencv-python pyvirtualcam pillow pywebview pyinstaller
-python build.py
+winget install Rustlang.Rustup BrechtSanders.WinLibs.POSIX.MSVCRT
+rustup default stable-x86_64-pc-windows-gnu
+cargo build --release
 ```
 
-Output: `dist/Nametag Camera/Nametag Camera.exe`. The build copies the face models, `fonts/` and your `people.json` into that folder (never overwriting saved people there). `python build.py --icon` only redraws `icon.ico`. To run from source instead: `python nametag.py`.
+Output: `target/release/nametag-camera.exe`, a single file with the face models, window and fonts built in. Copy it into `dist/Nametag Camera/` as `Nametag Camera.exe`, next to your `fonts/` and `people.json`. The first build downloads the face models (about 40 MB) with curl.
 
-Self-check: `python test_nametag.py` (prints `ok`).
+Face detection runs on ONNX Runtime 1.17 or newer, loaded from `onnxruntime.dll`. Windows 11 ships one in System32 (Windows ML uses it). If yours doesn't, put `onnxruntime.dll` from an [ONNX Runtime release](https://github.com/microsoft/onnxruntime/releases) next to the exe.
+
+To run from source: `cargo run --release` (uses this folder's `fonts/` and `people.json`). Self-check: `cargo test`.
 
 ## How it's put together
 
-- `core.py`: face tracking, smoothing, tag rendering and the 3D overlay. Tuning knobs (tag size, gap, smoothing, camera-look softness, recognition threshold) are at the top.
-- `nametag.py`: camera loop, OBS Virtual Camera output, and a small server on 127.0.0.1 that feeds the window (live preview stream plus a JSON API for the roster). `CAMERA_INDEX` and the default window size are here.
-- `ui/index.html`: the window itself, a web page shown in a pywebview window (WebView2, built into Windows 10/11). Barlow fonts in `ui/fonts/` (SIL Open Font License).
-- `build.py`: PyInstaller build and the pixel-art icon.
+- `src/core.rs`: tag rendering, the 3D overlay, smoothing, tracking, the face scan and the people file. Tuning knobs (tag size, gap, smoothing, camera-look softness, recognition threshold) are at the top.
+- `src/faces.rs`: YuNet face detection and SFace face features, ported from OpenCV's so the face data already saved keeps working.
+- `src/camera.rs`: the webcam, through Windows Media Foundation.
+- `src/vcam.rs`: OBS Virtual Camera output (the shared-memory frame queue OBS's camera device reads).
+- `src/main.rs`: camera loop, plus a small server on 127.0.0.1 that feeds the window (live preview stream plus a JSON API for the roster), and the window itself (WebView2, built into Windows 10/11). `CAMERA_INDEX` and the window size are here.
+- `ui/index.html`: the window's page. Barlow fonts in `ui/fonts/` (SIL Open Font License).
+- `build.rs`: fetches the face models on the first build and gives the exe its pixel-art icon (`icon.ico`).
 
 ## Design
 

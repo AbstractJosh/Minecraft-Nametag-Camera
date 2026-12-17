@@ -11,3 +11,4 @@ build/
 dist/
 *.spec
 nametag-error.log
+/target/
