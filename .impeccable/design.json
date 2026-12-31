@@ -1,230 +1,218 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T11:31:42.216434+00:00",
+  "generatedAt": "2026-12-31T03:52:02.926812+00:00",
   "title": "Design System: Nametag Camera",
   "extensions": {
     "colorMeta": {
-      "night-arena-ink": {
+      "page": {
         "role": "neutral",
-        "displayName": "Night-Arena Ink",
-        "canonical": "#0d0f14",
+        "displayName": "Page",
+        "canonical": "#0b0b0c",
         "tonalRamp": [
-          "#030405",
-          "#060709",
-          "#080a0d",
-          "#0b0d11",
-          "#3d3f43",
-          "#7a7b7e",
-          "#b6b7b8",
-          "#e7e7e8"
+          "#030303",
+          "#060606",
+          "#080808",
+          "#09090a",
+          "#484849",
+          "#858586",
+          "#b6b6b6",
+          "#e7e7e7"
         ]
       },
-      "plate": {
+      "card": {
         "role": "neutral",
-        "displayName": "Plate",
-        "canonical": "#1c2230",
+        "displayName": "Card",
+        "canonical": "#151516",
         "tonalRamp": [
-          "#07080c",
-          "#0d0f16",
-          "#12161f",
-          "#181d29",
-          "#494e59",
-          "#82858d",
-          "#bbbdc1",
-          "#e8e9ea"
+          "#050506",
+          "#0a0a0b",
+          "#0f0f0f",
+          "#121213",
+          "#505050",
+          "#8a8a8a",
+          "#b9b9b9",
+          "#e8e8e8"
         ]
       },
-      "plate-lit": {
+      "raised": {
         "role": "neutral",
-        "displayName": "Plate Lit",
-        "canonical": "#252d3e",
+        "displayName": "Raised",
+        "canonical": "#1f1f21",
         "tonalRamp": [
-          "#090b10",
-          "#11141c",
-          "#181d28",
-          "#1f2635",
-          "#515765",
-          "#878c95",
-          "#bec0c5",
-          "#e9eaec"
+          "#080808",
+          "#101010",
+          "#161617",
+          "#1a1a1c",
+          "#575758",
+          "#8f8f90",
+          "#bcbcbc",
+          "#e9e9e9"
         ]
       },
-      "seam": {
+      "raised-hi": {
         "role": "neutral",
-        "displayName": "Seam",
-        "canonical": "#2c3446",
+        "displayName": "Raised Hi",
+        "canonical": "#2a2a2c",
         "tonalRamp": [
-          "#0b0d12",
-          "#141720",
-          "#1d222e",
-          "#252c3c",
-          "#565d6b",
-          "#8b8f99",
-          "#c0c2c8",
-          "#eaebec"
+          "#0a0a0b",
+          "#151516",
+          "#1d1d1f",
+          "#242425",
+          "#5f5f61",
+          "#949496",
+          "#bfbfc0",
+          "#eaeaea"
         ]
       },
-      "seam-raised": {
+      "text": {
         "role": "neutral",
-        "displayName": "Seam Raised",
-        "canonical": "#3a445a",
+        "displayName": "Text",
+        "canonical": "#f4f2ee",
         "tonalRamp": [
-          "#0e1116",
-          "#1a1f28",
-          "#262c3a",
-          "#313a4c",
-          "#61697b",
-          "#9398a4",
-          "#c4c7ce",
-          "#ebecee"
+          "#3d3c3c",
+          "#7a7977",
+          "#aba9a7",
+          "#cfceca",
+          "#f7f5f2",
+          "#faf8f6",
+          "#fcfbfa",
+          "#fefefd"
         ]
       },
-      "broadcast-white": {
+      "text-hover": {
         "role": "neutral",
-        "displayName": "Broadcast White",
-        "canonical": "#e8ecf2",
+        "displayName": "Text Hover",
+        "canonical": "#dcd9d2",
         "tonalRamp": [
-          "#3a3b3c",
-          "#686a6d",
-          "#97999d",
-          "#c5c9ce",
-          "#edf0f5",
-          "#f2f5f8",
-          "#f8f9fb",
-          "#fdfdfe"
+          "#373634",
+          "#6e6c69",
+          "#9a9893",
+          "#bbb8b2",
+          "#e5e2dd",
+          "#eeece8",
+          "#f4f4f2",
+          "#fcfbfa"
         ]
       },
-      "muted-steel": {
+      "secondary": {
         "role": "neutral",
-        "displayName": "Muted Steel",
-        "canonical": "#8f99ab",
+        "displayName": "Secondary",
+        "canonical": "#a8a7a3",
         "tonalRamp": [
-          "#24262b",
-          "#40454d",
-          "#5d636f",
-          "#7a8291",
-          "#a5adbc",
-          "#c1c7d1",
-          "#dde0e6",
-          "#f4f5f7"
+          "#2a2a29",
+          "#545452",
+          "#767572",
+          "#8f8e8b",
+          "#bebdba",
+          "#d4d3d1",
+          "#e5e5e3",
+          "#f6f6f6"
         ]
       },
-      "signal-red": {
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#8b8a87",
+        "tonalRamp": [
+          "#232222",
+          "#464544",
+          "#61615e",
+          "#767573",
+          "#a8a7a5",
+          "#c5c4c3",
+          "#dcdcdb",
+          "#f3f3f3"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Accent",
+        "canonical": "#dfa94f",
+        "tonalRamp": [
+          "#382a14",
+          "#705428",
+          "#9c7637",
+          "#be9043",
+          "#e7be7b",
+          "#efd4a7",
+          "#f5e5ca",
+          "#fcf6ed"
+        ]
+      },
+      "bad": {
         "role": "secondary",
-        "displayName": "Signal Red",
-        "canonical": "#ff4655",
+        "displayName": "Bad",
+        "canonical": "#f0868a",
         "tonalRamp": [
-          "#401215",
-          "#732026",
-          "#a62e37",
-          "#d93c48",
-          "#ff6b77",
-          "#ff99a2",
-          "#ffc8cc",
-          "#ffecee"
+          "#3c2222",
+          "#784345",
+          "#a85e61",
+          "#cc7275",
+          "#f4a4a7",
+          "#f8c2c4",
+          "#fadbdc",
+          "#fef3f3"
         ]
       },
-      "on-cam-cyan": {
-        "role": "primary",
-        "displayName": "On-Cam Cyan",
-        "canonical": "#3fd0ff",
-        "tonalRamp": [
-          "#103440",
-          "#1c5e73",
-          "#2987a6",
-          "#36b1d9",
-          "#65d9ff",
-          "#95e5ff",
-          "#c5f1ff",
-          "#ecfaff"
-        ]
-      },
-      "on-cam-cyan-hi": {
-        "role": "primary",
-        "displayName": "On-Cam Cyan Hi",
-        "canonical": "#7fe0ff",
-        "tonalRamp": [
-          "#203840",
-          "#396573",
-          "#5392a6",
-          "#6cbed9",
-          "#99e6ff",
-          "#b9eeff",
-          "#d9f6ff",
-          "#f2fcff"
-        ]
-      },
-      "standby-amber": {
-        "role": "tertiary",
-        "displayName": "Standby Amber",
-        "canonical": "#f5b942",
-        "tonalRamp": [
-          "#3d2e10",
-          "#6e531e",
-          "#9f782b",
-          "#d09d38",
-          "#f7c768",
-          "#fad897",
-          "#fceac6",
-          "#fef8ec"
-        ]
-      },
-      "sky-slate": {
+      "off": {
         "role": "neutral",
-        "displayName": "Sky Slate",
-        "canonical": "#4a5670",
+        "displayName": "Off",
+        "canonical": "#333336",
         "tonalRamp": [
-          "#12161c",
-          "#212732",
-          "#303849",
-          "#3f495f",
-          "#6e788d",
-          "#9ba2b0",
-          "#c9ccd4",
-          "#edeef1"
+          "#0d0d0e",
+          "#1a1a1b",
+          "#242426",
+          "#2b2b2e",
+          "#666668",
+          "#99999a",
+          "#c2c2c3",
+          "#ebebeb"
+        ]
+      },
+      "sky": {
+        "role": "neutral",
+        "displayName": "Sky",
+        "canonical": "#55555a",
+        "tonalRamp": [
+          "#151516",
+          "#2a2a2d",
+          "#3c3c3f",
+          "#48484c",
+          "#808083",
+          "#aaaaac",
+          "#ccccce",
+          "#eeeeee"
         ]
       }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Display",
-        "purpose": "Camera screen state titles."
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Screen, dialog and empty-list titles."
       },
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "App name in the header bar."
-      },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Section labels such as Roster."
+      "app-name": {
+        "displayName": "App Name",
+        "purpose": "The name in the header."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Base text and screen messages (46ch max)."
+        "purpose": "Base text, names and fields."
       },
-      "body-small": {
-        "displayName": "Body Small",
-        "purpose": "Hints, notes, status, output line, meter text."
-      },
-      "label": {
-        "displayName": "Label",
-        "purpose": "Field labels and the On camera marker."
-      },
-      "button": {
-        "displayName": "Button",
-        "purpose": "Every button and the lower-third."
+      "small": {
+        "displayName": "Small",
+        "purpose": "Buttons, notes, captions and status."
       },
       "nametag": {
         "displayName": "Nametag",
-        "purpose": "Live Minecraft-font tag previews only; user-supplied font."
+        "purpose": "Tag previews only; the user's own Minecraft font."
       }
     },
     "shadows": [],
     "motion": [
       {
         "name": "ease",
-        "value": "cubic-bezier(.16, 1, .3, 1)",
-        "purpose": "House ease for every state transition."
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "House ease for every state change."
       },
       {
         "name": "control",
@@ -263,123 +251,86 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one primary action per plate (Add face).",
-      "html": "<button class=\"ds-btn ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"><path d=\"M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11\"/><circle cx=\"8\" cy=\"7\" r=\"2.5\"/><path d=\"M4.5 12.5c.8-1.5 2-2.2 3.5-2.2s2.7.7 3.5 2.2\"/></svg>Add face</button>",
-      "css": ":root{--ink:#0d0f14;--plate:#1c2230;--plate-hi:#252d3e;--seam:#2c3446;--seam-hi:#3a445a;--text:#e8ecf2;--muted:#8f99ab;--live:#ff4655;--cyan:#3fd0ff;--cyan-hi:#7fe0ff;--amber:#f5b942;--sky:#4a5670;--cond:'Barlow Condensed','Barlow','Segoe UI',sans-serif;--ease:cubic-bezier(.16,1,.3,1);} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:700 15px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;padding:9px 14px 8px;border:1px solid var(--seam-hi);border-radius:0;background:transparent;color:var(--text);cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease);} .ds-btn:hover{background:var(--plate-hi);border-color:var(--muted);} .ds-btn:active{transform:translateY(1px);} .ds-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;} .ds-btn-primary{background:var(--cyan);border-color:var(--cyan);color:var(--ink);} .ds-btn-primary:hover{background:var(--cyan-hi);border-color:var(--cyan-hi);}"
+      "description": "The next thing to do.",
+      "html": "<button class=\"primary\">Add face</button>",
+      "css": ":root {\n  color-scheme: dark;\n  --page: #0b0b0c;\n  --card: #151516;\n  --raised: #1f1f21;\n  --raised-hi: #2a2a2c;\n  --line: rgb(244 242 238 / 10%);\n  --line-hi: rgb(244 242 238 / 18%);\n  --text: #f4f2ee;\n  --secondary: #a8a7a3;\n  --muted: #8b8a87;\n  --accent: #dfa94f;\n  --bad: #f0868a;\n  --off: #333336;\n  --sky: #55555a;\n  --ease: cubic-bezier(0.22, 1, 0.36, 1);\n  font: 14px/20px \"Instrument Sans\", \"Segoe UI\", system-ui, sans-serif;\n}button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;font:inherit;font-size:13px;color:var(--text);border:1px solid var(--line);border-radius:8px;background:var(--raised)}button:hover{background:var(--raised-hi)}button.primary{background:var(--text);border-color:transparent;color:var(--page);font-weight:600}button.primary:hover{background:#dcd9d2}"
     },
     {
-      "name": "Secondary Button",
+      "name": "Button",
       "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "Neutral actions such as Keep.",
-      "html": "<button class=\"ds-btn\">Keep</button>",
-      "css": ":root{--ink:#0d0f14;--plate:#1c2230;--plate-hi:#252d3e;--seam:#2c3446;--seam-hi:#3a445a;--text:#e8ecf2;--muted:#8f99ab;--live:#ff4655;--cyan:#3fd0ff;--cyan-hi:#7fe0ff;--amber:#f5b942;--sky:#4a5670;--cond:'Barlow Condensed','Barlow','Segoe UI',sans-serif;--ease:cubic-bezier(.16,1,.3,1);} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:700 15px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;padding:9px 14px 8px;border:1px solid var(--seam-hi);border-radius:0;background:transparent;color:var(--text);cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease);} .ds-btn:hover{background:var(--plate-hi);border-color:var(--muted);} .ds-btn:active{transform:translateY(1px);} .ds-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;} "
-    },
-    {
-      "name": "Quiet Icon Button",
-      "kind": "button",
-      "refersTo": "button-quiet",
-      "description": "Low-weight icon action (remove player) that opens a confirmation.",
-      "html": "<button class=\"ds-btn ds-btn-quiet\" aria-label=\"Remove player\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"><path d=\"M2.5 4h11M6 4V2h4v2M3.5 4l.8 10h7.4l.8-10\"/></svg></button>",
-      "css": ":root{--ink:#0d0f14;--plate:#1c2230;--plate-hi:#252d3e;--seam:#2c3446;--seam-hi:#3a445a;--text:#e8ecf2;--muted:#8f99ab;--live:#ff4655;--cyan:#3fd0ff;--cyan-hi:#7fe0ff;--amber:#f5b942;--sky:#4a5670;--cond:'Barlow Condensed','Barlow','Segoe UI',sans-serif;--ease:cubic-bezier(.16,1,.3,1);} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:700 15px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;padding:9px 14px 8px;border:1px solid var(--seam-hi);border-radius:0;background:transparent;color:var(--text);cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease);} .ds-btn:hover{background:var(--plate-hi);border-color:var(--muted);} .ds-btn:active{transform:translateY(1px);} .ds-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;} .ds-btn-quiet{border-color:transparent;color:var(--muted);padding:8px;} .ds-btn-quiet:hover{color:var(--text);background:var(--plate-hi);border-color:transparent;}"
+      "refersTo": "button",
+      "description": "Every other action.",
+      "html": "<button>Keep</button>",
+      "css": ":root {\n  color-scheme: dark;\n  --page: #0b0b0c;\n  --card: #151516;\n  --raised: #1f1f21;\n  --raised-hi: #2a2a2c;\n  --line: rgb(244 242 238 / 10%);\n  --line-hi: rgb(244 242 238 / 18%);\n  --text: #f4f2ee;\n  --secondary: #a8a7a3;\n  --muted: #8b8a87;\n  --accent: #dfa94f;\n  --bad: #f0868a;\n  --off: #333336;\n  --sky: #55555a;\n  --ease: cubic-bezier(0.22, 1, 0.36, 1);\n  font: 14px/20px \"Instrument Sans\", \"Segoe UI\", system-ui, sans-serif;\n}button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;font:inherit;font-size:13px;color:var(--text);border:1px solid var(--line);border-radius:8px;background:var(--raised)}button:hover{background:var(--raised-hi)}"
     },
     {
       "name": "Danger Button",
       "kind": "button",
       "refersTo": "button-danger",
-      "description": "Destructive confirm, shown only inside a remove confirmation.",
-      "html": "<button class=\"ds-btn ds-btn-danger\">Remove</button>",
-      "css": ":root{--ink:#0d0f14;--plate:#1c2230;--plate-hi:#252d3e;--seam:#2c3446;--seam-hi:#3a445a;--text:#e8ecf2;--muted:#8f99ab;--live:#ff4655;--cyan:#3fd0ff;--cyan-hi:#7fe0ff;--amber:#f5b942;--sky:#4a5670;--cond:'Barlow Condensed','Barlow','Segoe UI',sans-serif;--ease:cubic-bezier(.16,1,.3,1);} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:700 15px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;padding:9px 14px 8px;border:1px solid var(--seam-hi);border-radius:0;background:transparent;color:var(--text);cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease);} .ds-btn:hover{background:var(--plate-hi);border-color:var(--muted);} .ds-btn:active{transform:translateY(1px);} .ds-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;} .ds-btn-danger{background:var(--live);border-color:var(--live);color:var(--ink);}"
-    },
-    {
-      "name": "Add Player",
-      "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "Full-width dashed add affordance at the end of the roster.",
-      "html": "<button class=\"ds-btn ds-add\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"><path d=\"M8 2.5v11M2.5 8h11\"/></svg>Add player</button>",
-      "css": ":root{--ink:#0d0f14;--plate:#1c2230;--plate-hi:#252d3e;--seam:#2c3446;--seam-hi:#3a445a;--text:#e8ecf2;--muted:#8f99ab;--live:#ff4655;--cyan:#3fd0ff;--cyan-hi:#7fe0ff;--amber:#f5b942;--sky:#4a5670;--cond:'Barlow Condensed','Barlow','Segoe UI',sans-serif;--ease:cubic-bezier(.16,1,.3,1);} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:700 15px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;padding:9px 14px 8px;border:1px solid var(--seam-hi);border-radius:0;background:transparent;color:var(--text);cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease);} .ds-btn:hover{background:var(--plate-hi);border-color:var(--muted);} .ds-btn:active{transform:translateY(1px);} .ds-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;} .ds-add{width:100%;padding:11px 14px 10px;border-style:dashed;}"
+      "description": "Removes a player, after a question.",
+      "html": "<button class=\"danger\">Remove</button>",
+      "css": ":root {\n  color-scheme: dark;\n  --page: #0b0b0c;\n  --card: #151516;\n  --raised: #1f1f21;\n  --raised-hi: #2a2a2c;\n  --line: rgb(244 242 238 / 10%);\n  --line-hi: rgb(244 242 238 / 18%);\n  --text: #f4f2ee;\n  --secondary: #a8a7a3;\n  --muted: #8b8a87;\n  --accent: #dfa94f;\n  --bad: #f0868a;\n  --off: #333336;\n  --sky: #55555a;\n  --ease: cubic-bezier(0.22, 1, 0.36, 1);\n  font: 14px/20px \"Instrument Sans\", \"Segoe UI\", system-ui, sans-serif;\n}button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;font:inherit;font-size:13px;color:var(--text);border:1px solid var(--line);border-radius:8px;background:var(--raised)}button:hover{background:var(--raised-hi)}button.danger{color:var(--bad)}"
     },
     {
       "name": "Text Field",
       "kind": "input",
       "refersTo": "input-text",
-      "description": "Name and unknown-tag field with condensed caps label.",
-      "html": "<div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-n\">Name on tag</label><input id=\"ds-n\" class=\"ds-input\" type=\"text\" maxlength=\"25\" placeholder=\"Type a name\"></div>",
-      "css": ":root{--ink:#0d0f14;--plate:#1c2230;--plate-hi:#252d3e;--seam:#2c3446;--seam-hi:#3a445a;--text:#e8ecf2;--muted:#8f99ab;--live:#ff4655;--cyan:#3fd0ff;--cyan-hi:#7fe0ff;--amber:#f5b942;--sky:#4a5670;--cond:'Barlow Condensed','Barlow','Segoe UI',sans-serif;--ease:cubic-bezier(.16,1,.3,1);} .ds-field{display:grid;gap:4px;} .ds-label{font:700 12px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);} .ds-input{width:100%;background:var(--ink);color:var(--text);caret-color:var(--cyan);border:1px solid var(--seam-hi);border-radius:0;padding:8px 10px;font:700 16px/1.2 'Barlow',sans-serif;transition:border-color .15s var(--ease);} .ds-input:hover{border-color:var(--muted);} .ds-input:focus{border-color:var(--cyan);outline:none;} .ds-input::placeholder{color:var(--muted);font-weight:400;}"
+      "description": "Names and the unknown tag.",
+      "html": "<input type=\"text\" value=\"Steve\" aria-label=\"Name on tag\">",
+      "css": ":root {\n  color-scheme: dark;\n  --page: #0b0b0c;\n  --card: #151516;\n  --raised: #1f1f21;\n  --raised-hi: #2a2a2c;\n  --line: rgb(244 242 238 / 10%);\n  --line-hi: rgb(244 242 238 / 18%);\n  --text: #f4f2ee;\n  --secondary: #a8a7a3;\n  --muted: #8b8a87;\n  --accent: #dfa94f;\n  --bad: #f0868a;\n  --off: #333336;\n  --sky: #55555a;\n  --ease: cubic-bezier(0.22, 1, 0.36, 1);\n  font: 14px/20px \"Instrument Sans\", \"Segoe UI\", system-ui, sans-serif;\n}input{height:36px;padding:0 10px;font:inherit;color:var(--text);border:1px solid var(--line);border-radius:8px;background:var(--page)}"
     },
     {
-      "name": "Live Bug",
-      "kind": "chip",
-      "refersTo": "live-bug",
-      "description": "Broadcast state bug in the header: Starting (amber), Live (red fill), Off air (red outline).",
-      "html": "<span class=\"ds-bug\" data-phase=\"live\">Live</span> <span class=\"ds-bug\" data-phase=\"starting\">Starting</span> <span class=\"ds-bug\" data-phase=\"stopped\">Off air</span>",
-      "css": ":root{--ink:#0d0f14;--plate:#1c2230;--plate-hi:#252d3e;--seam:#2c3446;--seam-hi:#3a445a;--text:#e8ecf2;--muted:#8f99ab;--live:#ff4655;--cyan:#3fd0ff;--cyan-hi:#7fe0ff;--amber:#f5b942;--sky:#4a5670;--cond:'Barlow Condensed','Barlow','Segoe UI',sans-serif;--ease:cubic-bezier(.16,1,.3,1);} .ds-bug{display:inline-block;font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;padding:5px 9px 4px;border:1px solid currentColor;} .ds-bug[data-phase=starting]{color:var(--amber);} .ds-bug[data-phase=live]{background:var(--live);border-color:var(--live);color:var(--ink);} .ds-bug[data-phase=stopped]{color:var(--live);}"
-    },
-    {
-      "name": "Player Plate",
+      "name": "Player Card",
       "kind": "card",
-      "refersTo": "player-plate-live",
-      "description": "Signature roster plate: live Minecraft-font tag preview, name field, Add face, face meter; lit cyan when on camera.",
-      "html": "<div class=\"ds-plate\" data-live><div class=\"ds-top\"><div class=\"ds-tag-strip\"><span class=\"ds-tag\">Steve</span></div><span class=\"ds-oncam\">On camera</span></div><div class=\"ds-actions\"><button class=\"ds-btn ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"><path d=\"M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11\"/><circle cx=\"8\" cy=\"7\" r=\"2.5\"/><path d=\"M4.5 12.5c.8-1.5 2-2.2 3.5-2.2s2.7.7 3.5 2.2\"/></svg>Add face</button><span class=\"ds-meter\"><span class=\"ds-segs\"><i class=\"on\"></i><i class=\"on\"></i><i></i></span>2 faces</span></div></div>",
-      "css": ":root{--ink:#0d0f14;--plate:#1c2230;--plate-hi:#252d3e;--seam:#2c3446;--seam-hi:#3a445a;--text:#e8ecf2;--muted:#8f99ab;--live:#ff4655;--cyan:#3fd0ff;--cyan-hi:#7fe0ff;--amber:#f5b942;--sky:#4a5670;--cond:'Barlow Condensed','Barlow','Segoe UI',sans-serif;--ease:cubic-bezier(.16,1,.3,1);} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:700 15px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;padding:9px 14px 8px;border:1px solid var(--seam-hi);border-radius:0;background:transparent;color:var(--text);cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease);} .ds-btn:hover{background:var(--plate-hi);border-color:var(--muted);} .ds-btn:active{transform:translateY(1px);} .ds-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;} .ds-tag-strip{background:var(--sky);padding:4px 8px;display:flex;} .ds-tag{font:16px/1 'Nametag',monospace;color:#fff;background:rgb(0 0 0 / .4);padding:3px 3px 2px;white-space:pre;} .ds-btn-primary{background:var(--cyan);border-color:var(--cyan);color:var(--ink);} .ds-btn-primary:hover{background:var(--cyan-hi);border-color:var(--cyan-hi);} .ds-plate{background:var(--plate);border:1px solid var(--seam);padding:12px;display:grid;gap:10px;color:var(--text);font:400 15px/1.45 'Barlow',sans-serif;transition:border-color .2s var(--ease),background-color .2s var(--ease);} .ds-plate[data-live]{border-color:var(--cyan);background:var(--plate-hi);} .ds-top{display:flex;align-items:center;gap:10px;min-height:26px;} .ds-oncam{margin-left:auto;font:700 12px/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);} .ds-actions{display:flex;gap:8px;align-items:center;} .ds-meter{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;} .ds-segs{display:flex;gap:3px;} .ds-segs i{width:16px;height:6px;background:var(--seam-hi);} .ds-segs i.on{background:var(--cyan);}"
+      "refersTo": "card",
+      "description": "One per player; gold outline while on camera.",
+      "html": "<div class=\"card\">On camera</div>",
+      "css": ":root {\n  color-scheme: dark;\n  --page: #0b0b0c;\n  --card: #151516;\n  --raised: #1f1f21;\n  --raised-hi: #2a2a2c;\n  --line: rgb(244 242 238 / 10%);\n  --line-hi: rgb(244 242 238 / 18%);\n  --text: #f4f2ee;\n  --secondary: #a8a7a3;\n  --muted: #8b8a87;\n  --accent: #dfa94f;\n  --bad: #f0868a;\n  --off: #333336;\n  --sky: #55555a;\n  --ease: cubic-bezier(0.22, 1, 0.36, 1);\n  font: 14px/20px \"Instrument Sans\", \"Segoe UI\", system-ui, sans-serif;\n}.card{padding:12px;border:1px solid var(--accent);border-radius:12px;background:var(--card);color:var(--accent)}"
     },
     {
-      "name": "Lower-Third",
+      "name": "Nametag",
       "kind": "custom",
-      "description": "Broadcast caption on the player cam: cyan lead block plus translucent ink block.",
-      "html": "<div class=\"ds-third\"><span>On cam</span><span>Steve · Alex</span></div>",
-      "css": ":root{--ink:#0d0f14;--plate:#1c2230;--plate-hi:#252d3e;--seam:#2c3446;--seam-hi:#3a445a;--text:#e8ecf2;--muted:#8f99ab;--live:#ff4655;--cyan:#3fd0ff;--cyan-hi:#7fe0ff;--amber:#f5b942;--sky:#4a5670;--cond:'Barlow Condensed','Barlow','Segoe UI',sans-serif;--ease:cubic-bezier(.16,1,.3,1);} .ds-third{display:inline-flex;align-items:stretch;font:700 15px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;} .ds-third span{padding:9px 14px 8px;} .ds-third span:first-child{background:var(--cyan);color:var(--ink);} .ds-third span:last-child{background:rgb(13 15 20 / .85);color:var(--text);font-weight:400;}"
+      "refersTo": "nametag",
+      "description": "The tag as it looks on camera.",
+      "html": "<div class=\"strip\"><span class=\"tag\">Steve</span></div>",
+      "css": ":root {\n  color-scheme: dark;\n  --page: #0b0b0c;\n  --card: #151516;\n  --raised: #1f1f21;\n  --raised-hi: #2a2a2c;\n  --line: rgb(244 242 238 / 10%);\n  --line-hi: rgb(244 242 238 / 18%);\n  --text: #f4f2ee;\n  --secondary: #a8a7a3;\n  --muted: #8b8a87;\n  --accent: #dfa94f;\n  --bad: #f0868a;\n  --off: #333336;\n  --sky: #55555a;\n  --ease: cubic-bezier(0.22, 1, 0.36, 1);\n  font: 14px/20px \"Instrument Sans\", \"Segoe UI\", system-ui, sans-serif;\n}.strip{display:inline-flex;padding:5px 8px;border-radius:6px;background:var(--sky)}.tag{padding:3px 3px 2px;font:16px/1 \"Nametag\",monospace;color:#fff;background:rgb(0 0 0/40%)}"
     }
   ],
   "narrative": {
-    "northStar": "The Broadcast Desk",
-    "overview": "The window is an esports production desk, not a settings utility. The camera preview is the player cam that Discord receives, framed with a broadcast lower-third; everyone registered is a player plate on a roster. Night-arena ink sits under slate plates separated by one-pixel seams, and two signal colours do all the talking: red means on air or destructive, cyan means act here or on camera.\n\nDensity is operator-grade: compact plates, condensed uppercase labels, tabular numbers for device and face counts. Everything is square-cornered and flat; state is told by colour and border, never by lift. The one element allowed to break the house type is the nametag itself, drawn in the user's Minecraft font as white on 40% black, because the tag on camera is the product.",
+    "northStar": "One of the set",
+    "overview": "Nametag Camera is the third app beside Cheetah and InPerson8, and it uses their house style as it is. The reference is `InPerson8/ui/style.css`: the tokens at the top of `ui/index.html` carry the same names and values. When the house style changes there, change it here.\n\nThe window is near-black with dark grey cards, cream text and one gold accent. It stays quiet so that the preview and the names stand out.",
     "keyCharacteristics": [
-      "Dark, flat, square: 0px radius everywhere, 1px seams, no shadows.",
-      "Two signal colours with fixed meanings (red = live / destructive, cyan = primary action / on camera).",
-      "Barlow Condensed uppercase for every heading, label and button; Barlow for sentences.",
-      "The live nametag preview inside each plate is the signature."
+      "Same tokens as Cheetah and InPerson8.",
+      "Near-black page, dark grey cards, cream text and one gold accent.",
+      "Sentence case in Instrument Sans.",
+      "The live tag preview in each player card is the signature."
     ],
     "rules": [
       {
-        "name": "The Two Signals Rule",
-        "body": "Red means live or destructive; cyan means primary action or on camera. Neither colour is used for anything else, and no third accent joins them (amber is a state, not an accent).",
+        "name": "The Gold Means On Rule",
+        "body": "Gold says something is live, on camera or done. It never fills a button.",
         "section": "colors"
       },
       {
-        "name": "The Ink-On-Signal Rule",
-        "body": "Text on a red or cyan fill is Night-Arena Ink, never white.",
+        "name": "The Cream Button Rule",
+        "body": "Cream marks the next thing to do: Add face for a player with no face yet, Done after a scan. Every other button is Raised.",
         "section": "colors"
-      },
-      {
-        "name": "The Condensed Caps Rule",
-        "body": "Anything that labels, titles or commands is Barlow Condensed uppercase with positive tracking; anything that explains is Barlow sentence case.",
-        "section": "typography"
       },
       {
         "name": "The Real Tag Rule",
-        "body": "The Minecraft font appears only inside a nametag preview, white on 40% black, hugging the text. It is never used for UI chrome.",
+        "body": "The Minecraft font appears only inside a tag preview, white on 40% black, hugging the text. The font is the user's own file.",
         "section": "typography"
-      },
-      {
-        "name": "The Seam Rule",
-        "body": "Surfaces separate by a 1px seam or a tonal step, never by shadow or blur.",
-        "section": "elevation"
       }
     ],
     "dos": [
-      "Do keep every corner at 0px and every separator at 1px.",
-      "Do use cyan for the single primary action in a plate and for on-camera state, and red only for live and destructive.",
-      "Do put ink text on cyan and red fills.",
-      "Do set labels, titles and buttons in Barlow Condensed uppercase with 0.06-0.14em tracking.",
-      "Do show names in the real Minecraft font on the 40% black box over Sky Slate wherever a tag is previewed.",
-      "Do respect reduced motion by dropping all transitions and the starting sweep."
+      "Do copy a value from InPerson8 or Cheetah before inventing one.",
+      "Do keep text in sentence case.",
+      "Do drop all motion when Windows asks for reduced motion."
     ],
     "donts": [
-      "Don't add shadows, blur or rounded corners to plates, buttons or inputs.",
-      "Don't use red for emphasis or decoration, or cyan for non-actions.",
+      "Don't use gold for decoration or for buttons.",
       "Don't use the Minecraft font for interface text.",
-      "Don't introduce a third accent colour; amber stays reserved for waiting and warnings."
+      "Don't add shadows, gradients or a second accent colour. The moving sheen on the starting screen is the only gradient."
     ]
   }
 }

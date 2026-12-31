@@ -37,11 +37,9 @@ static DETECT_MODEL: &[u8] = include_bytes!("../face_detection_yunet_2023mar.onn
 static RECOG_MODEL: &[u8] = include_bytes!("../face_recognition_sface_2021dec.onnx");
 static INDEX_HTML: &[u8] = include_bytes!("../ui/index.html");
 static ICON: &[u8] = include_bytes!("../icon.ico");
-static UI_FONTS: [(&str, &[u8]); 4] = [
-    ("barlow-400-latin.woff2", include_bytes!("../ui/fonts/barlow-400-latin.woff2")),
-    ("barlow-700-latin.woff2", include_bytes!("../ui/fonts/barlow-700-latin.woff2")),
-    ("barlow-condensed-400-latin.woff2", include_bytes!("../ui/fonts/barlow-condensed-400-latin.woff2")),
-    ("barlow-condensed-700-latin.woff2", include_bytes!("../ui/fonts/barlow-condensed-700-latin.woff2")),
+static UI_FONTS: [(&str, &[u8]); 2] = [
+    ("instrument-sans-latin.woff2", include_bytes!("../ui/fonts/instrument-sans-latin.woff2")),
+    ("instrument-sans-latin-ext.woff2", include_bytes!("../ui/fonts/instrument-sans-latin-ext.woff2")),
 ];
 
 type Res<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
@@ -399,7 +397,6 @@ fn handle(engine: &Engine, mut req: Request) {
 fn file(engine: &Engine, path: &str) -> Option<(Vec<u8>, &'static str)> {
     match path {
         "/" => Some((INDEX_HTML.to_vec(), "text/html; charset=utf-8")),
-        "/icon.ico" => Some((ICON.to_vec(), "image/x-icon")),
         "/tag-font" => {
             let p = engine.font_path.as_deref()?;
             let otf = p.extension().is_some_and(|e| e.eq_ignore_ascii_case("otf"));
@@ -447,7 +444,7 @@ fn app() -> Res<()> {
     use tao::dpi::LogicalSize;
     use tao::event::{Event, WindowEvent};
     use tao::event_loop::{ControlFlow, EventLoop};
-    use tao::window::{Icon, WindowBuilder};
+    use tao::window::{Icon, Theme, WindowBuilder};
 
     let home = home();
     let engine = Arc::new(Engine::new(home.join("people.json"), find_font(&home.join("fonts"))));
@@ -459,13 +456,14 @@ fn app() -> Res<()> {
     let event_loop = EventLoop::new();
     let window = WindowBuilder::new()
         .with_title(APP)
+        .with_theme(Some(Theme::Dark))
         .with_inner_size(LogicalSize::new(898.0, 659.0))
         .with_min_inner_size(LogicalSize::new(760.0, 560.0))
         .with_window_icon(Icon::from_rgba(icon.into_raw(), iw, ih).ok())
         .build(&event_loop)?;
     let webview = wry::WebViewBuilder::new()
         .with_url(format!("http://127.0.0.1:{port}/"))
-        .with_background_color((13, 15, 20, 255))
+        .with_background_color((11, 11, 12, 255))
         .build(&window)?;
     event_loop.run(move |event, _, flow| {
         let _keep = (&window, &webview);
@@ -523,7 +521,7 @@ mod tests {
 
         let (code, page) = call(port, "/", None, &[]);
         assert!(code == 200 && page.contains("Nametag Camera"));
-        assert_eq!(call(port, "/fonts/barlow-400-latin.woff2", None, &[]).0, 200);
+        assert_eq!(call(port, "/fonts/instrument-sans-latin.woff2", None, &[]).0, 200);
         assert_eq!(call(port, "/fonts/..%2Fmain.rs", None, &[]).0, 404);
         assert_eq!(call(port, "/fonts/../main.rs", None, &[]).0, 404);
         assert_eq!(call(port, "/api/people", Some("{}"), &[("X-Nametag", "")]).0, 403); // cross-site posts can't send it

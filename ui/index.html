@@ -5,208 +5,129 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nametag Camera</title>
 <style>
-@font-face { font-family: "Barlow"; font-weight: 400; src: url("/fonts/barlow-400-latin.woff2") format("woff2"); }
-@font-face { font-family: "Barlow"; font-weight: 700; src: url("/fonts/barlow-700-latin.woff2") format("woff2"); }
-@font-face { font-family: "Barlow Condensed"; font-weight: 400; src: url("/fonts/barlow-condensed-400-latin.woff2") format("woff2"); }
-@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("/fonts/barlow-condensed-700-latin.woff2") format("woff2"); }
+@font-face { font-family: "Instrument Sans"; src: url("/fonts/instrument-sans-latin.woff2") format("woff2"); font-weight: 400 700; font-stretch: 75% 100%; }
+@font-face { font-family: "Instrument Sans"; src: url("/fonts/instrument-sans-latin-ext.woff2") format("woff2"); font-weight: 400 700; font-stretch: 75% 100%; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "Nametag"; src: url("/tag-font"); }
 
+/* The house style shared with Cheetah and InPerson8 (their ui/style.css) */
 :root {
-  --ink: #0d0f14;
-  --plate: #1c2230;
-  --plate-hi: #252d3e;
-  --seam: #2c3446;
-  --seam-hi: #3a445a;
-  --text: #e8ecf2;
-  --muted: #8f99ab;
-  --live: #ff4655;
-  --cyan: #3fd0ff;
-  --cyan-hi: #7fe0ff;
-  --amber: #f5b942;
-  --sky: #4a5670;
-  --cond: "Barlow Condensed", "Barlow", "Segoe UI", sans-serif;
-  --ease: cubic-bezier(.16, 1, .3, 1);
   color-scheme: dark;
+  --page: #0b0b0c;
+  --card: #151516;
+  --raised: #1f1f21;
+  --raised-hi: #2a2a2c;
+  --line: rgb(244 242 238 / 10%);
+  --line-hi: rgb(244 242 238 / 18%);
+  --text: #f4f2ee;
+  --secondary: #a8a7a3;
+  --muted: #8b8a87;
+  --accent: #dfa94f; /* the circle in the logo */
+  --bad: #f0868a;
+  --off: #333336;
+  --sky: #55555a; /* behind a tag preview, so its 40% black box shows */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  font: 14px/20px "Instrument Sans", "Segoe UI", system-ui, sans-serif;
 }
-* { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; }
-body {
-  background: var(--ink); color: var(--text);
-  font: 400 15px/1.45 "Barlow", "Segoe UI", sans-serif;
-  display: grid; grid-template-rows: auto 1fr;
-  -webkit-font-smoothing: antialiased;
-}
-::selection { background: var(--cyan); color: var(--ink); }
-::-webkit-scrollbar { width: 10px; }
-::-webkit-scrollbar-track { background: var(--ink); }
-::-webkit-scrollbar-thumb { background: var(--seam-hi); border: 2px solid var(--ink); }
-::-webkit-scrollbar-thumb:hover { background: var(--muted); }
-:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+* { box-sizing: border-box; margin: 0; scrollbar-width: thin; scrollbar-color: #3d3d41 transparent; }
 [hidden] { display: none !important; }
+body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--page); color: var(--text); }
+h1, h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+b { font-weight: 600; }
+::selection { background: var(--accent); color: var(--page); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; flex: none; }
+.note { color: var(--secondary); font-size: 13px; text-wrap: pretty; }
+.note:empty { display: none; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-/* header */
-.bar {
-  display: flex; align-items: center; gap: 14px;
-  padding: 0 24px; height: 56px;
-  background: var(--plate); border-bottom: 1px solid var(--seam);
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
+  height: 32px; padding: 0 12px; font: inherit; font-size: 13px; color: var(--text); white-space: nowrap; cursor: default;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--raised);
+  transition: background-color 150ms var(--ease), color 150ms var(--ease), transform 150ms var(--ease);
 }
-.bar img { width: 24px; height: 24px; image-rendering: pixelated; }
-h1 { font: 700 20px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; }
-.bug {
-  font: 700 13px/1 var(--cond); letter-spacing: .14em; text-transform: uppercase;
-  padding: 5px 9px 4px; border: 1px solid currentColor;
-  transition: background-color .2s var(--ease), color .2s var(--ease);
-}
-.bug[data-phase="starting"] { color: var(--amber); }
-.bug[data-phase="live"] { background: var(--live); border-color: var(--live); color: var(--ink); }
-.bug[data-phase="stopped"], .bug[data-phase="error"] { color: var(--live); }
-.out { margin-left: auto; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.out b { color: var(--cyan); font-weight: 700; }
+button:hover { background: var(--raised-hi); }
+button:active { transform: scale(0.98); }
+button.primary { background: var(--text); border-color: transparent; color: var(--page); font-weight: 600; }
+button.primary:hover { background: #dcd9d2; }
+button:disabled { color: var(--muted); background: var(--card); transform: none; }
+button.primary:disabled { background: var(--raised); }
+button.danger { color: var(--bad); }
+button.icon { width: 28px; height: 28px; padding: 0; border-color: transparent; border-radius: 6px; background: none; color: var(--muted); }
+button.icon:hover { background: var(--raised-hi); color: var(--bad); }
 
-/* layout */
-main {
-  display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 34vw, 400px); gap: 24px;
-  padding: 24px; min-height: 0;
+input[type="text"] {
+  width: 100%; height: 36px; padding: 0 10px; font: inherit; color: var(--text); caret-color: var(--accent);
+  border: 1px solid var(--line); border-radius: 8px; background: var(--page); transition: border-color 150ms var(--ease);
 }
-.stage { min-width: 0; }
-.roster { min-height: 0; overflow-y: auto; scroll-padding-bottom: 64px; padding-right: 4px; display: flex; flex-direction: column; gap: 16px; }
-@media (max-width: 720px) {
-  body { grid-template-rows: auto auto; }
-  main { grid-template-columns: 1fr; }
-  .roster { overflow: visible; }
-}
+input[type="text"]:hover { border-color: var(--line-hi); }
+input::placeholder { color: var(--muted); }
 
-/* player cam */
-.cam { container-type: inline-size; position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--seam); overflow: hidden; }
+/* ---- Window: header, preview and players, live status ---- */
+.bar { display: flex; align-items: center; gap: 8px; flex: none; height: 48px; padding: 0 16px; }
+.bar svg { width: 28px; height: 28px; flex: none; }
+.bar h1 { font-size: 15px; }
+main { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(320px, 34vw, 400px); gap: 16px; padding: 4px 16px 16px; }
+.stage, .roster { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.stage { overflow-y: auto; }
+.stage > * { flex: none; }
+.live { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; min-height: 52px; padding: 0 16px; border-top: 1px solid var(--line); font-size: 13px; white-space: nowrap; }
+.live p { overflow: hidden; text-overflow: ellipsis; }
+.live p + p { color: var(--secondary); font-variant-numeric: tabular-nums; }
+.dot::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 8px 2px 0; border-radius: 50%; background: var(--muted); }
+.dot[data-phase="live"]::before, .caption.dot::before { background: var(--accent); }
+.dot:is([data-phase="stopped"], [data-phase="error"])::before { background: var(--bad); }
+
+/* ---- Preview ---- */
+.cam { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #000; }
 .cam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.cam img[hidden] { display: none; }
-.screen {
-  position: absolute; inset: 0; display: grid; place-content: center; gap: 8px; padding: 32px;
-  text-align: center; background: var(--ink);
-}
-.screen[hidden] { display: none; }
-.screen h2 { font: 700 22px/1.1 var(--cond); letter-spacing: .06em; text-transform: uppercase; }
-.screen p { color: var(--muted); max-width: 46ch; margin-inline: auto; }
+.screen { position: absolute; inset: 0; display: grid; place-content: center; gap: 4px; padding: 32px; text-align: center; background: var(--card); }
+.screen p { max-width: 46ch; color: var(--secondary); text-wrap: pretty; }
 .screen[data-phase="starting"] {
-  background: linear-gradient(100deg, var(--ink) 30%, var(--plate) 50%, var(--ink) 70%) 0 0 / 300% 100%;
+  background: linear-gradient(100deg, var(--card) 30%, var(--raised-hi) 50%, var(--card) 70%) 0 0 / 300% 100%;
   animation: sweep 1.6s linear infinite;
 }
-.screen[data-phase="error"] h2, .screen[data-phase="stopped"] h2 { color: var(--live); }
-.screen[data-phase="stopped"] { background: rgb(13 15 20 / .82); }
+.screen:is([data-phase="stopped"], [data-phase="error"]) h2 { color: var(--bad); }
+.screen[data-phase="stopped"] { background: rgb(11 11 12 / 85%); }
 @keyframes sweep { to { background-position: -150% 0; } }
-.third {
-  position: absolute; left: 0; bottom: 20px; display: flex; align-items: stretch;
-  font: 700 15px/1 var(--cond); letter-spacing: .08em; text-transform: uppercase;
-}
-.third span { padding: 9px 14px 8px; }
-.third span:first-child { background: var(--cyan); color: var(--ink); }
-.third span:last-child { background: rgb(13 15 20 / .85); color: var(--text); font-weight: 400; }
-@container (max-width: 420px) {
-  .third { bottom: 10px; font-size: 12px; }
-  .third span { padding: 6px 10px 5px; }
-  .third span:last-child { display: none; }
-}
-.hint { color: var(--muted); font-size: 14px; }
-.hint b { color: var(--text); font-weight: 700; }
+.caption { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); padding: 4px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 8px; background: rgb(11 11 12 / 85%); font-size: 13px; }
 
-/* roster */
-.roster-head { display: flex; align-items: baseline; justify-content: space-between; }
-h2.label { font: 700 16px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.count { font: 400 14px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
-.plates { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.plate {
-  background: var(--plate); border: 1px solid var(--seam); padding: 12px;
-  display: grid; gap: 10px;
-  transition: border-color .2s var(--ease), background-color .2s var(--ease);
-}
-.plate[data-live] { border-color: var(--cyan); background: var(--plate-hi); }
-.top { display: flex; align-items: center; gap: 10px; min-height: 26px; }
-.oncam {
-  margin-left: auto; font: 700 12px/1 var(--cond); letter-spacing: .12em; text-transform: uppercase;
-  color: var(--cyan); display: none;
-}
-.plate[data-live] .oncam { display: block; }
-
-/* the nametag, drawn like the real one: Minecraft font, white on 40% black */
-.tag-strip { background: var(--sky); padding: 4px 8px; display: flex; min-width: 0; max-width: 100%; }
-.tag {
-  font: 16px/1 "Nametag", monospace; color: #fff; background: rgb(0 0 0 / .4);
-  padding: 3px 3px 2px; white-space: pre; overflow: hidden; text-overflow: ellipsis;
-}
-.tag:empty::before { content: "No tag"; color: rgb(255 255 255 / .55); }
-
-.field { display: grid; gap: 4px; }
-.field label { font: 700 12px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-input[type="text"] {
-  width: 100%; background: var(--ink); color: var(--text); caret-color: var(--cyan);
-  border: 1px solid var(--seam-hi); border-radius: 0; padding: 8px 10px;
-  font: 700 16px/1.2 "Barlow", sans-serif;
-  transition: border-color .15s var(--ease);
-}
-input[type="text"]:hover { border-color: var(--muted); }
-input[type="text"]:focus { border-color: var(--cyan); outline: none; }
-input::placeholder { color: var(--muted); font-weight: 400; }
-
-.meter { min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* ---- Players ---- */
+.card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); transition: border-color 150ms var(--ease); }
+.card[data-live] { border-color: var(--accent); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
+.top label { flex: none; font-weight: 600; }
+.oncam { flex: none; color: var(--accent); font-size: 13px; }
+.card:not([data-live]) .oncam { display: none; }
+.plates { min-height: 0; display: flex; flex-direction: column; gap: 12px; margin-right: -14px; padding: 0 4px 0 0; overflow-y: auto; scrollbar-gutter: stable; list-style: none; } /* the scrollbar sits in the page margin */
+.plates > li { flex: none; }
+.actions, .confirm { display: flex; align-items: center; gap: 10px; }
+.actions .icon { margin-left: auto; }
+.confirm { flex-wrap: wrap; gap: 8px; }
+.confirm p { flex: 1 1 100%; overflow-wrap: anywhere; }
+.meter { min-width: 0; display: flex; align-items: center; gap: 8px; color: var(--secondary); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .segs { display: flex; gap: 3px; }
-.segs i { width: 16px; height: 6px; background: var(--seam-hi); transition: background-color .25s var(--ease); }
-.segs i.on { background: var(--cyan); }
-.plate[data-empty] .meter { color: var(--amber); }
+.segs i { width: 12px; height: 4px; border-radius: 2px; background: var(--off); transition: background-color 250ms var(--ease); }
+.segs i.on { background: var(--accent); }
+.card[data-empty] .segs { display: none; }
+#add { width: 100%; height: 52px; border: 1px dashed var(--line-hi); border-radius: 12px; background: none; color: var(--secondary); font-size: 14px; }
+#add:hover { background: var(--card); color: var(--text); }
 
-.actions { display: flex; gap: 8px; align-items: center; }
-.actions button { flex: none; white-space: nowrap; }
-.faces { overflow: hidden; text-overflow: ellipsis; }
-button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  font: 700 15px/1 var(--cond); letter-spacing: .08em; text-transform: uppercase;
-  padding: 9px 14px 8px; border: 1px solid var(--seam-hi); border-radius: 0;
-  background: transparent; color: var(--text); cursor: pointer;
-  transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease);
-}
-button:hover { background: var(--plate-hi); border-color: var(--muted); }
-button:active { transform: translateY(1px); }
-button:disabled { opacity: .45; cursor: default; transform: none; background: transparent; border-color: var(--seam-hi); }
-button.primary { background: var(--cyan); border-color: var(--cyan); color: var(--ink); }
-button.primary:hover { background: var(--cyan-hi); border-color: var(--cyan-hi); }
-button.primary:disabled { background: var(--cyan); }
-button.quiet { border-color: transparent; color: var(--muted); }
-button.quiet:hover { color: var(--text); background: var(--plate-hi); border-color: transparent; }
-button.danger { background: var(--live); border-color: var(--live); color: var(--ink); }
-button.danger:hover { background: var(--live); filter: brightness(1.15); }
-.actions .quiet { margin-left: auto; padding: 8px; }
-.add { width: 100%; padding: 11px 14px 10px; border-style: dashed; position: sticky; bottom: 0; background: var(--ink); }
-.add:hover { background: var(--plate-hi); }
+/* The nametag, drawn like the real one: Minecraft font, white on 40% black */
+.tag-strip { min-width: 0; display: flex; padding: 5px 8px; border-radius: 6px; background: var(--sky); }
+.tag { padding: 3px 3px 2px; overflow: hidden; text-overflow: ellipsis; white-space: pre; font: 16px/1 "Nametag", monospace; color: #fff; background: rgb(0 0 0 / 40%); }
+.tag:empty::before { content: "No tag"; color: rgb(255 255 255 / 75%); }
 
-.confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.confirm p { flex: 1 1 100%; font-size: 14px; }
-.note { font-size: 14px; color: var(--muted); min-height: 0; }
-.note:empty { display: none; }
-.note[data-tone="bad"] { color: var(--amber); }
-.note[data-tone="good"] { color: var(--cyan); }
-
-.empty { border: 1px dashed var(--seam-hi); padding: 16px; color: var(--muted); }
-.empty b { color: var(--text); }
-.stage { display: flex; flex-direction: column; gap: 14px; }
-.unknown p { color: var(--muted); font-size: 14px; }
-#status { font-size: 14px; color: var(--muted); }
-#status:empty { display: none; }
-
-/* Add face: the guided scan */
-dialog.scan {
-  width: min(640px, calc(100vw - 48px)); max-height: calc(100vh - 48px); padding: 0; margin: auto;
-  background: var(--plate); color: var(--text); border: 1px solid var(--seam-hi);
-}
-dialog.scan::backdrop { background: rgb(13 15 20 / .85); }
-.scan .cam { border: 0; border-bottom: 1px solid var(--seam); }
+/* ---- Add face: the guided scan ---- */
+dialog { width: min(640px, 100vw - 32px); max-height: calc(100vh - 32px); margin: auto; padding: 0; color: var(--text); border: 1px solid var(--line-hi); border-radius: 12px; background: var(--card); }
+dialog::backdrop { background: rgb(0 0 0 / 60%); }
+.scan .cam { border-width: 0 0 1px; border-radius: 0; }
 .scan .cam img { transform: scaleX(-1); }  /* a mirror, so "turn left" moves toward the left arrow */
 .arrow {
   position: absolute; display: grid; place-items: center; width: 36px; height: 36px;
-  background: rgb(13 15 20 / .7); color: var(--muted); border: 2px solid var(--seam-hi);
-  transition: background-color .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease);
+  border: 2px solid var(--line-hi); border-radius: 50%; background: rgb(11 11 12 / 85%); color: var(--secondary);
+  transition: background-color 200ms var(--ease), border-color 200ms var(--ease), color 200ms var(--ease);
 }
-.arrow svg.i { width: 18px; height: 18px; }
 .arrow[data-pose="up"] { top: 14px; left: calc(50% - 18px); }
 .arrow[data-pose="down"] { bottom: 14px; left: calc(50% - 18px); }
 .arrow[data-pose="left"] { left: 14px; top: calc(50% - 18px); }
@@ -214,36 +135,34 @@ dialog.scan::backdrop { background: rgb(13 15 20 / .85); }
 .arrow[data-pose="right"] svg { rotate: 180deg; }
 .arrow[data-pose="up"] svg { rotate: 90deg; }
 .arrow[data-pose="down"] svg { rotate: -90deg; }
-.arrow.next { border-color: var(--cyan); color: var(--cyan); animation: beckon 1s var(--ease) infinite alternate; }
-.arrow.got { background: var(--cyan); border-color: var(--cyan); color: var(--ink); animation: none; }
+.arrow.next { border-color: var(--accent); color: var(--accent); animation: beckon 1s var(--ease) infinite alternate; }
+.arrow.got { background: var(--accent); border-color: var(--accent); color: var(--page); }
 @keyframes beckon { to { border-color: transparent; } }
-.scan-body { padding: 20px 24px 24px; display: grid; gap: 6px; }
-.scan-body h2:not(.label) { font: 700 22px/1.1 var(--cond); letter-spacing: .06em; text-transform: uppercase; }
-.scan-body p { color: var(--muted); min-height: 1.45em; }
-.scan[data-done] .scan-body h2:not(.label) { color: var(--cyan); }
-.scan-foot { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
-.scan-foot .meter { color: var(--muted); }
-.scan-foot button { margin-left: auto; }
+.scan .caption { max-width: calc(50% - 40px); }  /* clear of the down arrow */
+.scan-body { padding: 16px 20px 20px; }
+.scan-body p { min-height: 20px; margin-top: 4px; color: var(--secondary); }
+.scan[data-done] h2 { color: var(--accent); }
+.scan-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
 
-@media (prefers-reduced-motion: reduce) {
-  *, .screen[data-phase="starting"] { animation: none !important; transition: none !important; }
+@media (max-width: 720px) {
+  body { height: auto; min-height: 100vh; overflow: auto; }
+  main { grid-template: none / minmax(0, 1fr); }
+  .stage, .plates { overflow: visible; }
+  .plates { margin: 0; padding: 0; }
 }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></symbol>
-  <symbol id="i-face" viewBox="0 0 16 16"><path d="M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11"/><circle cx="8" cy="7" r="2.5"/><path d="M4.5 12.5c.8-1.5 2-2.2 3.5-2.2s2.7.7 3.5 2.2"/></symbol>
-  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M13.5 8h-11M7 3.5 2.5 8 7 12.5"/></symbol>
-  <symbol id="i-bin" viewBox="0 0 16 16"><path d="M2.5 4h11M6 4V2h4v2M3.5 4l.8 10h7.4l.8-10"/></symbol>
+  <symbol id="mark" viewBox="0 0 100 100"><circle cx="50" cy="62" r="37" fill="#dfa94f"/><rect x="8" y="2" width="84" height="17" rx="3" fill="#fff"/><path fill="#fff" fill-rule="evenodd" d="M31 43h38v38H31zM37 60h10v7H37zM53 60h10v7H53z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-face" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M9 9v1M15 9v1M8.5 14.5c2 2 5 2 7 0"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></symbol>
 </svg>
 
-<header class="bar">
-  <img src="/icon.ico" alt="">
-  <h1>Nametag Camera</h1>
-  <span class="bug" id="bug" data-phase="starting">Starting</span>
-  <p class="out" id="out">Getting ready…</p>
-</header>
+<header class="bar"><svg aria-hidden="true"><use href="#mark"/></svg><h1>Nametag Camera</h1></header>
 
 <main>
   <section class="stage" aria-label="Preview">
@@ -253,27 +172,24 @@ dialog.scan::backdrop { background: rgb(13 15 20 / .85); }
         <h2 id="screen-title">Starting camera</h2>
         <p id="screen-text">This can take up to 15 seconds.</p>
       </div>
-      <div class="third" id="third" aria-hidden="true" hidden><span id="third-a">Player cam</span><span id="third-b">What Discord sees</span></div>
+      <p class="caption" id="caption" aria-hidden="true" hidden></p>
     </div>
-    <p class="hint">In Discord, open <b>Settings → Voice &amp; Video → Camera</b> and pick <b>OBS Virtual Camera</b>.</p>
-    <section class="plate unknown">
-      <div class="top"><div class="tag-strip"><span class="tag" id="unknown-tag"></span></div></div>
-      <div class="field">
-        <label for="unknown">Tag for unknown faces</label>
-        <input type="text" id="unknown" maxlength="25" placeholder="No tag" autocomplete="off" spellcheck="false">
-      </div>
-      <p>Shown over anyone who isn't on the roster. Leave it blank to show no tag.</p>
+    <p class="note">In Discord, open <b>Settings → Voice &amp; Video → Camera</b> and pick <b>OBS Virtual Camera</b>.</p>
+    <section class="card">
+      <div class="top"><label for="unknown">Tag for unknown faces</label><div class="tag-strip"><span class="tag" id="unknown-tag"></span></div></div>
+      <input type="text" id="unknown" maxlength="25" placeholder="No tag" autocomplete="off" spellcheck="false" aria-describedby="unknown-note">
+      <p class="note" id="unknown-note">Shown over anyone you haven't added. Leave it blank to show no tag.</p>
     </section>
   </section>
 
-  <aside class="roster" aria-label="Roster">
-    <div class="roster-head"><h2 class="label">Roster</h2><span class="count" id="count"></span></div>
-    <p id="status" role="status"></p>
+  <aside class="roster" aria-label="Players">
+    <p id="status" class="note" role="status"></p>
     <ol class="plates" id="plates"></ol>
-    <button class="add" id="add"><svg class="i"><use href="#i-plus"/></svg>Add player</button>
-
+    <button id="add"><svg class="i"><use href="#i-plus"/></svg>Add player</button>
   </aside>
 </main>
+
+<footer class="live"><p class="dot" id="phase" data-phase="starting">Getting ready…</p><p id="out"></p></footer>
 
 <dialog class="scan" id="scan" aria-labelledby="scan-title" aria-describedby="scan-text">
   <div class="cam">
@@ -282,9 +198,9 @@ dialog.scan::backdrop { background: rgb(13 15 20 / .85); }
     <span class="arrow" data-pose="left" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
     <span class="arrow" data-pose="right" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
     <span class="arrow" data-pose="down" aria-hidden="true"><svg class="i"><use href="#i-arrow"/></svg></span>
+    <p class="caption" id="scan-who"></p>
   </div>
   <div class="scan-body">
-    <h2 class="label" id="scan-who"></h2>
     <h2 id="scan-title" aria-live="polite"></h2>
     <p id="scan-text"></p>
     <div class="scan-foot">
@@ -295,13 +211,13 @@ dialog.scan::backdrop { background: rgb(13 15 20 / .85); }
 </dialog>
 
 <template id="plate-tpl">
-  <li class="plate">
+  <li class="card">
     <div class="top"><div class="tag-strip"><span class="tag"></span></div><span class="oncam">On camera</span></div>
-    <div class="field"><label>Name on tag</label><input type="text" maxlength="25" placeholder="Type a name" autocomplete="off" spellcheck="false"></div>
+    <div><label class="sr">Name on tag</label><input type="text" maxlength="25" placeholder="Type a name" autocomplete="off" spellcheck="false"></div>
     <div class="actions">
-      <button class="primary" data-act="face"><svg class="i"><use href="#i-face"/></svg>Add face</button>
+      <button data-act="face"><svg class="i"><use href="#i-face"/></svg>Add face</button>
       <div class="meter"><span class="segs"><i></i><i></i><i></i><i></i><i></i></span><span class="faces"></span></div>
-      <button class="quiet" data-act="ask" aria-label="Remove player" title="Remove player"><svg class="i"><use href="#i-bin"/></svg></button>
+      <button class="icon" data-act="ask" aria-label="Remove player" title="Remove player"><svg class="i"><use href="#i-bin"/></svg></button>
     </div>
     <div class="confirm" hidden>
       <p></p>
@@ -338,10 +254,9 @@ function debounce(fn, ms) {
 
 function say(text) { $("status").textContent = text; }
 
-function note(plate, text, tone = "", ms = 6000) {
+function note(plate, text, ms) {
   const el = plate.querySelector(".note");
   el.textContent = text;
-  el.dataset.tone = tone;
   clearTimeout(plate.noteTimer);
   plate.noteTimer = setTimeout(() => { el.textContent = ""; }, ms);
 }
@@ -354,8 +269,8 @@ function buildPlates() {
   plates.replaceChildren();
   if (!state.people.length) {
     const li = document.createElement("li");
-    li.className = "empty";
-    li.innerHTML = "<b>No players yet.</b> Add yourself first: press Add player, type your name, then press Add face while you're on camera.";
+    li.className = "card";
+    li.innerHTML = "<h2>No players yet</h2><p class='note'>Add yourself first: press Add player, type your name, then press Add face while you're on camera.</p>";
     plates.append(li);
     return;
   }
@@ -401,11 +316,11 @@ async function act(e, el, i) {
 
 function render() {
   const s = state;
-  $("bug").dataset.phase = s.phase;
-  $("bug").textContent = { starting: "Starting", live: "Live", stopped: "Off air", error: "Off air" }[s.phase];
-  $("out").innerHTML = s.phase === "live"
-    ? `Sending to <b>${s.device}</b> · ${s.width}×${s.height} · ${s.fps} fps · ${s.faces} face${s.faces === 1 ? "" : "s"} in view`
-    : s.phase === "starting" ? "Getting ready…" : "Not sending video";
+  $("phase").dataset.phase = s.phase;
+  $("phase").textContent = { starting: "Getting ready…", live: `Live on ${s.device}` }[s.phase] || "Off air";
+  $("out").textContent = s.phase === "live"
+    ? `${s.width}×${s.height} · ${s.fps} fps · ${s.faces} face${s.faces === 1 ? "" : "s"} in view`
+    : s.phase === "starting" ? "" : "Not sending video";
 
   const screen = $("screen");
   screen.hidden = s.phase === "live";
@@ -413,19 +328,16 @@ function render() {
   $("screen-title").textContent = s.title;
   $("screen-text").textContent = s.message;
   const live = s.people.filter((p) => p.live).map((p) => p.name || "Unnamed");
-  $("third").hidden = s.phase !== "live";
-  $("third-a").textContent = live.length ? "On cam" : "Player cam";
-  $("third-b").textContent = live.length ? live.join(" · ") : "What Discord sees";
+  $("caption").hidden = s.phase !== "live";
+  $("caption").classList.toggle("dot", live.length > 0);
+  $("caption").textContent = live.length ? `On camera: ${live.join(", ")}` : "What Discord sees";
   const feed = $("feed");
   feed.hidden = s.phase === "starting" || s.phase === "error";
 
-  const n = s.people.length;
-  $("count").textContent = `${n} player${n === 1 ? "" : "s"}`;
   const next = s.people.length ? s.people.map(() => "p").join("") : "empty";
   if (next !== shape) { shape = next; buildPlates(); }
-  if (!n) return;
-  [...plates.children].forEach((el, i) => {
-    const p = s.people[i];
+  s.people.forEach((p, i) => {
+    const el = plates.children[i];
     const input = el.querySelector("input");
     if (document.activeElement !== input) input.value = p.name;
     el.querySelector(".tag").textContent = input.value;
@@ -434,7 +346,9 @@ function render() {
     el.querySelector(".faces").textContent = facesText(p.faces);
     el.querySelector("[data-act=ask]").ariaLabel = `Remove ${p.name || "this player"}`;
     el.querySelectorAll(".segs i").forEach((seg, k) => seg.classList.toggle("on", k < p.faces));
-    el.querySelector("[data-act=face]").disabled = s.phase !== "live";
+    const face = el.querySelector("[data-act=face]");
+    face.disabled = s.phase !== "live";
+    face.classList.toggle("primary", !p.faces);  // the next thing to do for this player
   });
 
   renderScan(s);
@@ -452,7 +366,7 @@ function renderScan(s) {
   }
   const live = s.phase === "live";
   d.toggleAttribute("data-done", scan.done);
-  $("scan-who").textContent = `Face scan · ${scan.name || "Unnamed player"}`;
+  $("scan-who").textContent = `Face scan: ${scan.name || "Unnamed player"}`;
   $("scan-title").textContent = live || scan.done ? scan.title : s.title;
   $("scan-text").textContent = live || scan.done ? scan.message : s.message;
   const next = POSES.find((p) => !scan.got.includes(p));
@@ -482,7 +396,7 @@ $("add").addEventListener("click", async () => {
   await refresh();
   const last = plates.lastElementChild;
   last?.querySelector("input").focus();
-  if (last) note(last, "Type their name, then press Add face and follow the steps on screen.", "", 15000);
+  if (last) note(last, "Type their name, then press Add face and follow the steps on screen.", 15000);
   last?.scrollIntoView({ block: "nearest" });
 });
 const saveUnknown = debounce((text) => api("/api/unknown", { text }), 250);

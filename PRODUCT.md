@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Delegated: plain HTML/CSS/JS page rendered in a WebView2 window, served by the Rust app; no framework and no build step for the page. Chosen because the UI is one screen and the app ships as a single `Nametag Camera.exe` with the page built in.
+Delegated: plain HTML/CSS/JS page rendered in a WebView2 window, served by the Rust app; no framework and no build step for the page. Chosen because the UI is one screen and the page is built into `Nametag Camera.exe`.
 
 ## Users
 
@@ -35,17 +35,18 @@ It recognises specific people: each registered person gets their own name over t
 - Face data is stored as numbers (no photos) in `people.json` next to the exe; it is never committed to the public repo.
 - States the UI must cover: starting camera (up to ~15 s), downloading face models (first run without bundled models), live, camera stopped, webcam unavailable, OBS Virtual Camera unavailable/in use, no face in view when adding a face, person with no face samples yet.
 - Tuning values (tag size, smoothing, camera look) live in `src/core.rs`, not in the UI.
-- Ships as a single `Nametag Camera.exe` (Rust), launched by double-clicking; no console window.
+- Ships as a zip with `Nametag Camera.exe` (Rust) and the `WebView2Loader.dll` it needs, launched by double-clicking; no console window.
 
 ## Brand Commitments
 
 - Name: "Nametag Camera".
-- App icon: pixel-art empty avatar head with a nametag above it (`icon.ico`), used for the exe, window and taskbar.
+- One of a set with Cheetah and InPerson8: same house style, same kind of logo.
+- Logo: a gold circle with a white blocky head, under a white nametag (`icon.ico` for the exe, window and taskbar; `#mark` in `ui/index.html`).
 - The nametag itself is Minecraft-style: white text in a Minecraft pixel font on a black 40%-opacity box that hugs the text. The font file is user-supplied in `fonts/` and is not redistributed in the repo.
 
 ## Evidence on Hand
 
-- `icon.ico` (pixel-art avatar + nametag).
+- `icon.ico` (the logo).
 - The user's Minecraft font in `fonts/` (local only, licence unconfirmed).
 - No screenshots, testimonials or user data to show; do not invent any.
 

@@ -9,18 +9,18 @@ Scope: the Nametag Camera app window (ui/index.html served by src/main.rs inside
 
 Audience and job: the owner and a few friends, on camera in Discord or OBS. They confirm the tag is live, register people, edit names and the unknown tag, sometimes mid-call.
 
-Constraints: names are at most 25 characters; face data never leaves people.json; the Minecraft font is the user's file, served locally; ships inside Nametag Camera.exe with the pixel-avatar icon.
+Constraints: names are at most 25 characters; face data never leaves people.json; the Minecraft font is the user's file, served locally; ships inside Nametag Camera.exe with the logo as its icon.
 
 ## Direction contract
 
-THESIS: The window is a broadcast desk. The preview is the player cam that Discord receives, and everyone registered is a player plate on a roster. This refuses the category default of a grey settings utility with list rows.
+THESIS: The window is the third app of a set. It looks like Cheetah and InPerson8, and it refuses a style of its own.
 
-OWN-WORLD: Night-arena ink #0d0f14 ground, #1c2230 plates, #e8ecf2 text, signal red #ff4655 only for LIVE and destructive, cyan #3fd0ff for primary action and on-camera. Barlow Condensed caps for headings, labels and buttons; Barlow for body. Square corners, one-pixel seams.
+OWN-WORLD: The tokens of InPerson8/ui/style.css. Near-black #0b0b0c page, #151516 cards, cream #f4f2ee text and main buttons, gold #dfa94f for live and on camera, #f0868a for problems. Instrument Sans in sentence case, 8px and 12px corners, thin outlines.
 
-STORY: A friend opens it and sees LIVE plus the device it sends to. They read the hint, add a player, type a name, and press Add face. The plate fills its face meter and lights up when that player is on camera.
+STORY: A friend opens it and sees the preview and "Live on OBS Virtual Camera". They read the hint, add a player, type a name, and press the cream Add face button. The meter fills, and the card gets a gold outline when that player is on camera.
 
-FIRST VIEWPORT: A header bar holds the app name, a LIVE bug and the output line. The player cam takes about two thirds of the width with a broadcast lower-third caption. The roster column holds player plates, Add player, and the unknown-faces plate. Add face sits inside each plate as the primary action.
+FIRST VIEWPORT: Logo and name in a slim header. The preview takes about two thirds of the width, with the Discord hint and the unknown-faces card below it. Player cards and Add player fill the right column. The live status sits in a footer.
 
-FORM: Esports Player Cam, the pick candidate in my ordered list. seed:01a94197a6238034. Signature move: each plate shows the player's nametag rendered live in the real Minecraft font as they type, and plates light cyan when that player is on camera, like a broadcast's active-player highlight.
+FORM: House style. seed: none (pinned) "i want to revamp the ui to look like my other projects cheetah and inperson8"
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

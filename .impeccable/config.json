@@ -5,9 +5,9 @@
     "ignoreValues": [
       {
         "rule": "design-system-font",
-        "value": "ui\",sans-serif",
-        "createdAt": "2026-12-08T11:32:10.666Z",
-        "reason": "agent: \"Segoe UI\", sans-serif is only the offline fallback after Barlow, parsed as its own font"
+        "value": "sans\",\"segoe ui\",system-ui,sans-serif",
+        "createdAt": "2026-12-31T00:00:00.000Z",
+        "reason": "Claude: \"Instrument Sans\", \"Segoe UI\", system-ui, sans-serif is the declared stack, parsed with its first name cut off"
       },
       {
         "rule": "broken-image",
