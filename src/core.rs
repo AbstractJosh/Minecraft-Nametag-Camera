@@ -279,6 +279,8 @@ pub struct People {
     pub unknown: String,
     #[serde(default)]
     pub people: Vec<Person>,
+    #[serde(default)]
+    pub skip_updates: bool, // "Don't ask again"
 }
 
 pub fn cut(s: &str) -> String {
@@ -645,9 +647,10 @@ mod tests {
         let p = d.join("people.json");
         assert_eq!(load_people(&p), People::default());
         let person = Person { name: "A".repeat(30), faces: vec![vec![1.0, 0.0]], id: 1 };
-        save_people(&p, &People { unknown: "???".into(), people: vec![person] }).unwrap();
+        save_people(&p, &People { unknown: "???".into(), people: vec![person], skip_updates: true }).unwrap();
         let data = load_people(&p);
         assert_eq!((data.people[0].name.as_str(), data.unknown.as_str()), ("A".repeat(25).as_str(), "???"));
+        assert!(data.skip_updates);
         std::fs::write(&p, "{not json").unwrap();
         assert!(load_people(&p).people.is_empty() && d.join("people.json.bad").exists());
         std::fs::write(&p, r#"{"people": [{"faces": []}]}"#).unwrap(); // right JSON, wrong shape

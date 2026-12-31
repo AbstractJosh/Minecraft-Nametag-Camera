@@ -34,6 +34,7 @@ It recognises specific people: each registered person gets their own name over t
 - Names (and the unknown tag) are at most 25 characters; the tag shows exactly what was typed. Blank unknown tag = strangers get no tag.
 - Face data is stored as numbers (no photos) in `people.json` next to the exe; it is never committed to the public repo.
 - States the UI must cover: starting camera (up to ~15 s), downloading face models (first run without bundled models), live, camera stopped, webcam unavailable, OBS Virtual Camera unavailable/in use, no face in view when adding a face, person with no face samples yet.
+- Updates: looks for a newer GitHub release at start and asks first. Installs in the background and never restarts by itself, because the user may be on a call. There is no settings page: clicking the version number looks again, also after "Don't ask again".
 - Tuning values (tag size, smoothing, camera look) live in `src/core.rs`, not in the UI.
 - Ships as a zip with `Nametag Camera.exe` (Rust) and the `WebView2Loader.dll` it needs, launched by double-clicking; no console window.
 

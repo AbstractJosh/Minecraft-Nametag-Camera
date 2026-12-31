@@ -23,6 +23,14 @@ Closing the window stops the camera. Don't press "Start Virtual Camera" inside O
 
 Names and face data are saved to `people.json` (face data as numbers, no photos). It's gitignored: never commit it.
 
+## Updates
+
+When Nametag Camera starts, it looks on GitHub for a newer version and asks before installing it. **Not now** asks again next time. **Don't ask again** stops looking until you click the version number at the top right, which also looks right away.
+
+An update never restarts the app by itself, so it can't cut off your video in a call. It is installed in the background and runs from the next start, or when you click **Restart now**. Version 1.0 can't do this, so install 1.1 by hand: extract the zip over the old files. Your people, face data and font stay.
+
+Other than that, Nametag Camera doesn't use the internet.
+
 ## Build the exe
 
 Needs Rust (GNU toolchain) and MinGW, both per-user installs:
@@ -37,6 +45,8 @@ Output: `target/release/nametag-camera.exe`, with the face models, window and fo
 
 Face detection runs on ONNX Runtime 1.17 or newer, loaded from `onnxruntime.dll`. Windows 11 ships one in System32 (Windows ML uses it). If yours doesn't, put `onnxruntime.dll` from an [ONNX Runtime release](https://github.com/microsoft/onnxruntime/releases) next to the exe.
 
+To publish a version, raise it in `Cargo.toml` and make a GitHub release tagged `v<version>`. The updater looks for a `Nametag-Camera-<version>.zip` in it that holds `Nametag Camera.exe` and `WebView2Loader.dll`. Afterwards, `cargo test -- --ignored` checks that older versions can find, download and unpack it.
+
 To run from source: `cargo run --release` (uses this folder's `fonts/` and `people.json`). Self-check: `cargo test`.
 
 ## How it's put together
@@ -45,6 +55,7 @@ To run from source: `cargo run --release` (uses this folder's `fonts/` and `peop
 - `src/faces.rs`: YuNet face detection and SFace face features, ported from OpenCV's so the face data already saved keeps working.
 - `src/camera.rs`: the webcam, through Windows Media Foundation.
 - `src/vcam.rs`: OBS Virtual Camera output (the shared-memory frame queue OBS's camera device reads).
+- `src/update.rs`: finds, checks and installs new versions from GitHub releases.
 - `src/main.rs`: camera loop, plus a small server on 127.0.0.1 that feeds the window (live preview stream plus a JSON API for the players), and the window itself (WebView2, built into Windows 10/11). `CAMERA_INDEX` and the window size are here.
 - `ui/index.html`: the window's page. Instrument Sans in `ui/fonts/` (SIL Open Font License).
 - `build.rs`: fetches the face models on the first build and gives the exe its icon (`icon.ico`).

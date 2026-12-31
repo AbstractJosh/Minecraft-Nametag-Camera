@@ -6,6 +6,7 @@
 mod camera;
 mod core;
 mod faces;
+mod update;
 mod vcam;
 
 use std::collections::HashMap;
@@ -23,6 +24,7 @@ use tiny_http::{Header, Method, Request, Response};
 use crate::camera::Camera;
 use crate::core::*;
 use crate::faces::{Detector, Face, Recognizer};
+use crate::update::Release;
 use crate::vcam::VirtualCam;
 
 const CAMERA_INDEX: usize = 0;
@@ -52,6 +54,13 @@ fn home() -> PathBuf {
     std::env::current_exe().ok().and_then(|p| p.parent().map(Into::into)).unwrap_or_default()
 }
 
+/// What the window says about updates. Phases: "" (nothing), checking, newest, offline, offered, downloading, ready, failed.
+#[derive(Default)]
+struct Update {
+    phase: &'static str,
+    release: Option<Release>,
+}
+
 struct State {
     data: People,
     tracker: Tracker,
@@ -64,12 +73,14 @@ struct State {
     size: (u32, u32),
     fps: f64,
     tags: HashMap<String, Option<RgbaImage>>, // rendered tags by text
+    update: Update,
 }
 
 /// Camera loop plus the people list. The window reads state() and calls the edit methods from
 /// server threads; the state lock keeps those edits from landing mid-frame.
 struct Engine {
     path: PathBuf,
+    exe: PathBuf,
     font_path: Option<PathBuf>,
     font: FontVec,
     state: Mutex<State>,
@@ -91,9 +102,11 @@ impl Engine {
             size: (0, 0),
             fps: 0.0,
             tags: HashMap::new(),
+            update: Update::default(),
         };
         let font = load_font(font_path.as_deref());
-        Engine { path, font_path, font, state: Mutex::new(state), preview: Default::default(), frame_ready: Condvar::new() }
+        let exe = std::env::current_exe().unwrap_or_default();
+        Engine { path, exe, font_path, font, state: Mutex::new(state), preview: Default::default(), frame_ready: Condvar::new() }
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
@@ -241,12 +254,51 @@ impl Engine {
         Ok(())
     }
 
+    // --- updates ---
+    /// Look for a newer version. Only says that there is none, or no connection, if the user `asked`.
+    fn check_update(&self, asked: bool) {
+        {
+            let mut s = self.lock();
+            if matches!(s.update.phase, "checking" | "downloading" | "ready") {
+                return;
+            }
+            s.update = Update { phase: if asked { "checking" } else { "" }, release: None };
+        }
+        let found = update::look(update::VERSION);
+        self.lock().update = match found {
+            Ok(Some(release)) => Update { phase: "offered", release: Some(release) },
+            Ok(None) if asked => Update { phase: "newest", release: None },
+            Err(_) if asked => Update { phase: "offline", release: None },
+            _ => Update::default(), // the next start looks again
+        };
+    }
+
+    fn install_update(&self) {
+        let release = {
+            let mut s = self.lock();
+            let Some(release) = s.update.release.clone().filter(|_| matches!(s.update.phase, "offered" | "failed")) else { return };
+            s.update.phase = "downloading";
+            release
+        };
+        let result = update::install(&release, &self.exe);
+        if let Err(e) = &result {
+            let _ = std::fs::write(home().join("nametag-error.log"), format!("update: {e}"));
+        }
+        self.lock().update.phase = if result.is_ok() { "ready" } else { "failed" };
+    }
+
     // --- what the window reads and edits ---
     fn state(&self) -> Value {
         let s = self.lock();
         let live: Vec<u64> = s.tracker.tracks.iter().filter(|t| t.lost == 0).filter_map(|t| t.name).collect();
         let name_of = |id: u64| s.data.people.iter().find(|p| p.id == id).map_or("", |p| p.name.as_str());
+        let update = s.update.release.as_ref();
         json!({
+            "version": update::shown(update::VERSION),
+            "update": {
+                "phase": s.update.phase, "version": update.map(|r| &r.version),
+                "percent": update.filter(|_| s.update.phase == "downloading").map(|r| update::percent(r, &self.exe)),
+            },
             "phase": s.phase, "title": s.title, "message": s.message,
             "device": s.device, "width": s.size.0, "height": s.size.1, "fps": s.fps.round() as i64,
             "faces": s.faces.len(), "unknown": s.data.unknown,
@@ -267,7 +319,7 @@ impl Engine {
         save_people(&self.path, &s.data).map_err(|_| 500u16)
     }
 
-    /// POST api/people, api/unknown, api/scan/stop, api/people/<i>/(name|remove|scan)
+    /// POST api/people, api/unknown, api/scan/stop, api/people/<i>/(name|remove|scan), api/update/(check|never|install|restart)
     fn post(&self, path: &str, body: &Value) -> Result<(), u16> {
         let text = |key: &str| cut(body.get(key).and_then(Value::as_str).unwrap_or(""));
         let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
@@ -284,6 +336,26 @@ impl Engine {
                 s.data.unknown = text("text");
                 Some(())
             }),
+            ["api", "update", action] => match action {
+                "check" => {
+                    if self.lock().data.skip_updates {
+                        self.edit(|s| Some(s.data.skip_updates = false))?; // they want to know again
+                    }
+                    self.check_update(true);
+                    Ok(())
+                }
+                "never" => self.edit(|s| {
+                    s.data.skip_updates = true;
+                    s.update = Update::default();
+                    Some(())
+                }),
+                "install" => {
+                    self.install_update();
+                    Ok(())
+                }
+                "restart" if self.lock().update.phase == "ready" => update::restart(&self.exe).map_err(|_| 500),
+                _ => Err(404),
+            },
             ["api", "people", i, action] => {
                 let i: usize = i.parse().map_err(|_| 404u16)?;
                 match action {
@@ -448,7 +520,12 @@ fn app() -> Res<()> {
 
     let home = home();
     let engine = Arc::new(Engine::new(home.join("people.json"), find_font(&home.join("fonts"))));
+    update::begin(&engine.exe);
     let port = serve(engine.clone())?;
+    if std::env::var_os("CARGO_MANIFEST_DIR").is_none() && !engine.lock().data.skip_updates {
+        let engine = engine.clone();
+        std::thread::spawn(move || engine.check_update(false));
+    }
     std::thread::spawn(move || engine.run());
 
     let icon = image::load_from_memory_with_format(ICON, image::ImageFormat::Ico)?.to_rgba8();
@@ -542,6 +619,13 @@ mod tests {
         assert_eq!(call(port, "/api/people/x/remove", Some("{}"), &[]).0, 404);
         assert_eq!(call(port, "/api/people/0/remove", Some("{}"), &[]).0, 200);
         assert_eq!(state()["people"], json!([]));
+        assert_eq!(state()["update"], json!({"phase": "", "version": null, "percent": null}));
+        assert_eq!(call(port, "/api/update/install", Some("{}"), &[]).0, 200); // nothing was offered: does nothing
+        assert_eq!(state()["update"]["phase"], "");
+        assert_eq!(call(port, "/api/update/restart", Some("{}"), &[]).0, 404);
+        assert_eq!(call(port, "/api/update/never", Some("{}"), &[("X-Nametag", "")]).0, 403);
+        assert_eq!(call(port, "/api/update/never", Some("{}"), &[]).0, 200);
+        assert!(load_people(&dir.join("people.json")).skip_updates);
         assert!(state()["scan"].is_null());
         assert_eq!(load_people(&dir.join("people.json")).unknown, "???"); // saved to disk
         std::fs::remove_dir_all(&dir).unwrap();

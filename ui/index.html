@@ -53,6 +53,8 @@ button.primary:hover { background: #dcd9d2; }
 button:disabled { color: var(--muted); background: var(--card); transform: none; }
 button.primary:disabled { background: var(--raised); }
 button.danger { color: var(--bad); }
+button.link { height: auto; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--secondary); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(244 242 238 / 28%); }
+button.link:hover { color: var(--text); }
 button.icon { width: 28px; height: 28px; padding: 0; border-color: transparent; border-radius: 6px; background: none; color: var(--muted); }
 button.icon:hover { background: var(--raised-hi); color: var(--bad); }
 
@@ -67,6 +69,9 @@ input::placeholder { color: var(--muted); }
 .bar { display: flex; align-items: center; gap: 8px; flex: none; height: 48px; padding: 0 16px; }
 .bar svg { width: 28px; height: 28px; flex: none; }
 .bar h1 { font-size: 15px; }
+.bar .link { margin-left: auto; color: var(--muted); text-decoration: none; font-variant-numeric: tabular-nums; }
+.strip { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; flex: none; margin: 0 16px 8px; padding: 8px 12px; border-radius: 8px; background: var(--card); font-size: 13px; font-variant-numeric: tabular-nums; }
+.strip p { flex: 1 0 auto; }
 main { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(320px, 34vw, 400px); gap: 16px; padding: 4px 16px 16px; }
 .stage, .roster { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .stage { overflow-y: auto; }
@@ -162,7 +167,13 @@ dialog::backdrop { background: rgb(0 0 0 / 60%); }
   <symbol id="i-bin" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></symbol>
 </svg>
 
-<header class="bar"><svg aria-hidden="true"><use href="#mark"/></svg><h1>Nametag Camera</h1></header>
+<header class="bar"><svg aria-hidden="true"><use href="#mark"/></svg><h1>Nametag Camera</h1><button class="link" id="version" title="Look for updates"></button></header>
+<div class="strip" id="update" role="status" hidden>
+  <p id="update-text"></p>
+  <button class="link" id="update-now"></button>
+  <button class="link" id="update-later"></button>
+  <button class="link" id="update-never">Don't ask again</button>
+</div>
 
 <main>
   <section class="stage" aria-label="Preview">
@@ -314,8 +325,34 @@ async function act(e, el, i) {
   }
 }
 
+// The line, the button that goes on with it, and the button that hides it, for each phase in main.rs
+const UPDATE = {
+  checking: () => ["Looking for a newer version"],
+  newest: () => ["You have the newest version", "", "OK"],
+  offline: () => ["Couldn't look for updates. Check your internet connection", "", "OK"],
+  offered: (u) => [`Nametag Camera ${u.version} is out`, "Update", "Not now"],
+  downloading: (u) => [`Downloading Nametag Camera ${u.version}, ${u.percent ?? 0}%`],
+  ready: (u) => [`Nametag Camera ${u.version} is installed. A restart stops your video for a moment`, "Restart now", "Later"],
+  failed: () => ["The update could not be installed", "Try again", "Not now"],
+};
+let updateHidden = "";  // the phase the user closed; the next one shows again
+
+function renderUpdate(s) {
+  const phase = s.update.phase;
+  $("version").textContent = `Version ${s.version}`;
+  $("update").hidden = !phase || phase === updateHidden;
+  if (!phase) return;
+  const [text, go = "", close = ""] = UPDATE[phase](s.update);
+  const set = (id, words) => { $(id).hidden = !words; if ($(id).textContent !== words) $(id).textContent = words; };
+  set("update-text", text);  // only when it changed, or a screen reader repeats it twice a second
+  set("update-now", go);
+  set("update-later", close);
+  $("update-never").hidden = phase !== "offered";
+}
+
 function render() {
   const s = state;
+  renderUpdate(s);
   $("phase").dataset.phase = s.phase;
   $("phase").textContent = { starting: "Getting ready…", live: `Live on ${s.device}` }[s.phase] || "Off air";
   $("out").textContent = s.phase === "live"
@@ -399,6 +436,14 @@ $("add").addEventListener("click", async () => {
   if (last) note(last, "Type their name, then press Add face and follow the steps on screen.", 15000);
   last?.scrollIntoView({ block: "nearest" });
 });
+function update(action) {
+  updateHidden = "";
+  api(`/api/update/${action}`).then(refresh, () => {});  // answers when it is done; refresh() shows the progress
+}
+$("version").addEventListener("click", () => update("check"));
+$("update-now").addEventListener("click", () => update(state.update.phase === "ready" ? "restart" : "install"));
+$("update-later").addEventListener("click", () => { updateHidden = state.update.phase; renderUpdate(state); });
+$("update-never").addEventListener("click", () => update("never"));
 const saveUnknown = debounce((text) => api("/api/unknown", { text }), 250);
 $("unknown").addEventListener("input", (e) => { $("unknown-tag").textContent = e.target.value; saveUnknown(e.target.value); });
 $("feed").addEventListener("error", () => setTimeout(() => { $("feed").src = "/stream?" + Date.now(); }, 1000));

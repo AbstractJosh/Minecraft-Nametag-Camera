@@ -123,7 +123,7 @@ Instrument Sans at 400 and 600, self-hosted, always in sentence case. Headings a
 
 ## Layout
 
-A 48px header with the logo and name, then two columns, then a 52px footer with the live status. The left column holds the preview, the Discord hint and the unknown-faces card. The right column holds the player cards, `clamp(320px, 34vw, 400px)` wide. The cards scroll on their own, and Add player stays in view below them. The page margin is 16px, and the gap between cards is 12px. Below 720px the columns stack.
+A 48px header with the logo, name and version, then two columns, then a 52px footer with the live status. The left column holds the preview, the Discord hint and the unknown-faces card. The right column holds the player cards, `clamp(320px, 34vw, 400px)` wide. The cards scroll on their own, and Add player stays in view below them. The page margin is 16px, and the gap between cards is 12px. Below 720px the columns stack.
 
 The window keeps the normal Windows title bar, set to dark.
 
@@ -142,6 +142,7 @@ Corners are 12px on cards, the preview, Add player and the dialog, 8px on button
 - **Preview:** 16:9 with a caption at the bottom left, naming who is on camera. The starting, off-air and error screens cover it.
 - **Live status:** a 6px dot and one line. The dot is gold when live, Bad when off air and Muted while starting. The size, frame rate and faces in view are on the right.
 - **Face scan:** a dialog with a mirrored preview and four round arrows. The next arrow is outlined in gold and pulses. Captured ones are filled with gold.
+- **Update notice:** a Card strip under the header with one line of 13px text and underlined text buttons, as in InPerson8. The version number at the right of the header is a Muted text button that looks for updates.
 - **Buttons:** 32px tall. They shrink to 98% when pressed. Colours change over 150ms with `cubic-bezier(0.22, 1, 0.36, 1)`.
 
 ## Do's and Don'ts
